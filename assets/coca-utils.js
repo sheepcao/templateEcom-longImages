@@ -23,39 +23,44 @@ function cocaToggleAccordion(headerEl, opts) {
   var item = headerEl.parentElement;
   var toggle = headerEl.querySelector('[class*="accordion-toggle"]');
   var isActive = item.classList.contains(activeClass);
-  var contentEl = headerEl.nextElementSibling;
   var setToggleState = function(el, expanded) {
     if (!el) return;
     if (el.querySelector('svg')) return;
-        el.textContent = expanded ? '-' : '+';
+    el.textContent = expanded ? '-' : '+';
   };
 
-  var animateAccordion = function(el, expand) {
+  var animateOpen = function(targetItem) {
+    var header = targetItem.querySelector('header, [class*="accordion-header"]');
+    var contentEl = header ? header.nextElementSibling : null;
     if (!contentEl) return;
-    
-    if (expand) {
-      // 展开前设置初始高度为0
-      contentEl.style.maxHeight = '0';
-      contentEl.style.overflow = 'hidden';
-      contentEl.style.transition = 'max-height 0.3s ease-in-out';
-      
-      // 强制重排
-      contentEl.offsetHeight;
-      
-      // 设置最终高度
+    contentEl.style.maxHeight = '0px';
+    requestAnimationFrame(function() {
       contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
-    } else {
-      // 折叠时设置当前高度
-      contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
-      contentEl.style.overflow = 'hidden';
-      contentEl.style.transition = 'max-height 0.3s ease-in-out';
-      
-      // 强制重排
-      contentEl.offsetHeight;
-      
-      // 设置最终高度为0
-      contentEl.style.maxHeight = '0';
-    }
+    });
+    var onEnd = function() {
+      if (targetItem.classList.contains(activeClass)) {
+        contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
+      }
+      contentEl.removeEventListener('transitionend', onEnd);
+    };
+    contentEl.addEventListener('transitionend', onEnd);
+  };
+
+  var animateClose = function(targetItem) {
+    var header = targetItem.querySelector('header, [class*="accordion-header"]');
+    var contentEl = header ? header.nextElementSibling : null;
+    if (!contentEl) return;
+    contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
+    requestAnimationFrame(function() {
+      contentEl.style.maxHeight = '0px';
+    });
+    var onEnd = function() {
+      if (!targetItem.classList.contains(activeClass)) {
+        contentEl.style.maxHeight = '';
+      }
+      contentEl.removeEventListener('transitionend', onEnd);
+    };
+    contentEl.addEventListener('transitionend', onEnd);
   };
 
   if (exclusive) {
@@ -65,16 +70,8 @@ function cocaToggleAccordion(headerEl, opts) {
     if (group) {
       group.querySelectorAll('.' + activeClass).forEach(function(i) {
         if (i !== item) {
-          var siblingHeader = i.querySelector('header, [class*="accordion-header"]');
-          var siblingContent = siblingHeader ? siblingHeader.nextElementSibling : null;
-          if (siblingContent) {
-            siblingContent.style.maxHeight = siblingContent.scrollHeight + 'px';
-            siblingContent.offsetHeight;
-            siblingContent.style.maxHeight = '0';
-            siblingContent.style.overflow = 'hidden';
-            siblingContent.style.transition = 'max-height 0.3s ease-in-out';
-          }
           i.classList.remove(activeClass);
+          animateClose(i);
           var t = i.querySelector('[class*="accordion-toggle"]');
           setToggleState(t, false);
         }
@@ -83,17 +80,29 @@ function cocaToggleAccordion(headerEl, opts) {
   }
 
   if (isActive) {
-    animateAccordion(item, false);
-    setTimeout(function() {
-      item.classList.remove(activeClass);
-    }, 100);
+    item.classList.remove(activeClass);
+    animateClose(item);
     setToggleState(toggle, false);
   } else {
     item.classList.add(activeClass);
-    animateAccordion(item, true);
+    animateOpen(item);
     setToggleState(toggle, true);
   }
 }
+
+function cocaInitAccordionHeights(root) {
+  var scope = root || document;
+  scope.querySelectorAll('.coca-product__accordion-item.active, .coca-footer__accordion-item.active').forEach(function(item) {
+    var header = item.querySelector('header, [class*="accordion-header"]');
+    var contentEl = header ? header.nextElementSibling : null;
+    if (!contentEl) return;
+    contentEl.style.maxHeight = contentEl.scrollHeight + 'px';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  cocaInitAccordionHeights();
+});
 
 /**
  * Social share helper.

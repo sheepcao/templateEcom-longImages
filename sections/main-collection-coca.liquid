@@ -241,6 +241,7 @@
     {%- assign size_filter = blank -%}
     {%- assign price_list_filter = blank -%}
     {%- assign price_range_filter = blank -%}
+    {%- assign color_option_count = 0 -%}
     {%- for filter in collection.filters -%}
       {%- if filter.type == 'price_range' and price_range_filter == blank -%}
         {%- assign price_range_filter = filter -%}
@@ -277,6 +278,12 @@
         {%- if price_list_filter == blank and is_price_filter_candidate -%}
           {%- assign price_list_filter = filter -%}
         {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'color_option' and block.settings.label != blank and block.settings.url != blank -%}
+        {%- assign color_option_count = color_option_count | plus: 1 -%}
       {%- endif -%}
     {%- endfor -%}
 
@@ -439,7 +446,7 @@
                   {%- assign bucket_label = bucket_min | append: '~' | append: bucket_max -%}
                   {%- if i == 0 and dynamic_start_price == 0 -%}
                     {%- assign bucket_min = '' -%}
-                    {%- assign bucket_label = '~' | append: bucket_max -%}
+                    {%- assign bucket_label = '0~' | append: bucket_max -%}
                   {%- endif -%}
 
                   {%- capture bucket_url -%}
@@ -514,7 +521,7 @@
                   {%- endif -%}
                 {%- endfor -%}
               {%- elsif section.settings.show_default_price_options -%}
-                {%- assign default_price_labels = '~1000,1001~2000,2001~3000,3001~4000,4001~' | split: ',' -%}
+                {%- assign default_price_labels = '0~1000,1001~2000,2001~3000,3001~4000,4001~' | split: ',' -%}
                 {%- for price_label in default_price_labels -%}
                   {%- assign price_tag = price_label | replace: '~', '-' | handleize -%}
                   <label class="coca-filter__option">
@@ -613,6 +620,25 @@
                     {%- endif -%}
                     <span>{{ value.label | escape }}</span>
                   </label>
+                {%- endfor -%}
+              {%- elsif color_option_count > 0 -%}
+                {%- for block in section.blocks -%}
+                  {%- if block.type == 'color_option' and block.settings.label != blank and block.settings.url != blank -%}
+                    <label class="coca-filter__color-item" {{ block.shopify_attributes }}>
+                      <input
+                        type="checkbox"
+                        onchange="window.location.href = '{{ block.settings.url }}'"
+                      >
+                      {%- if block.settings.swatch_color != blank -%}
+                        <span class="coca-filter__color-swatch" style="background: {{ block.settings.swatch_color }};"></span>
+                      {%- elsif block.settings.swatch_image != blank -%}
+                        <span class="coca-filter__color-swatch" style="background-image: url('{{ block.settings.swatch_image | image_url: width: 48 }}'); background-size: cover; background-position: center;"></span>
+                      {%- else -%}
+                        <span class="coca-filter__color-swatch"></span>
+                      {%- endif -%}
+                      <span>{{ block.settings.label | escape }}</span>
+                    </label>
+                  {%- endif -%}
                 {%- endfor -%}
               {%- else -%}
                 <p class="coca-filter__empty">No color filters configured.</p>
@@ -1007,6 +1033,33 @@
     }
   ],
   "blocks": [
+    {
+      "type": "color_option",
+      "name": "Color Option",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Black"
+        },
+        {
+          "type": "url",
+          "id": "url",
+          "label": "Link (filter URL)"
+        },
+        {
+          "type": "color",
+          "id": "swatch_color",
+          "label": "Swatch Color"
+        },
+        {
+          "type": "image_picker",
+          "id": "swatch_image",
+          "label": "Swatch Image"
+        }
+      ]
+    },
     {
       "type": "price_option",
       "name": "Price option",

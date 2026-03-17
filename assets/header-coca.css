@@ -8,6 +8,12 @@
   background-color: #b8a07a;
 }
 
+.announcement-bar-section .announcement-bar,
+.announcement-bar-section .announcement-bar__announcement,
+.announcement-bar-section .announcement-bar__message {
+  background-color: #b8a07a;
+}
+
 /* 确保自定义背景色填满整个公告栏区域 */
 .announcement-bar-section .slideshow__slide {
   display: flex;
@@ -248,7 +254,7 @@
 .coca-mega-menu__title-link {
   display: inline-block;
   font-size: 13px;
-  font-weight: 600;
+  /* font-weight: 600; */
   color: #000;
   margin-bottom: 15px;
   letter-spacing: 0.5px;
@@ -393,6 +399,7 @@
   align-items: center;
   padding: 15px 0;
   cursor: pointer;
+  position: relative;
 }
 
 .coca-drawer__category-title {
@@ -401,6 +408,10 @@
   color: #333;
   text-decoration: none;
   flex: 1;
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 1;
 }
 
 .coca-drawer__category-title--button {
@@ -458,6 +469,10 @@
   font-size: 13px;
   color: #666;
   text-decoration: none;
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 1;
 }
 
 .coca-drawer__submenu-link:hover {
@@ -470,8 +485,9 @@
 .coca-header--mobile {
   display: none;
   padding: 12px 15px;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  position: relative;
 }
 
 .coca-mobile-menu-btn {
@@ -479,6 +495,8 @@
   border: none;
   cursor: pointer;
   padding: 5px;
+  position: relative;
+  z-index: 2;
 }
 
 .coca-mobile-menu-btn svg {
@@ -494,11 +512,18 @@
   color: #000;
   text-decoration: none;
   font-family: serif;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .coca-mobile-icons {
   display: flex;
   gap: 10px;
+  margin-left: auto;
+  position: relative;
+  z-index: 2;
 }
 
 /* ============================================

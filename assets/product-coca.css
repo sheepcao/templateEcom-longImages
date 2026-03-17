@@ -316,6 +316,8 @@
   font-size: 13px;
   cursor: pointer;
   padding: 0 15px;
+  color: #333;
+  -webkit-text-fill-color: #333;
 }
 
 .coca-product__size-btn:hover {
@@ -464,11 +466,11 @@
 .coca-product__accordion-content {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease;
+  transition: max-height 0.28s ease;
+  will-change: max-height;
 }
 
 .coca-product__accordion-item.active .coca-product__accordion-content {
-  max-height: 4000px;
   padding-bottom: 20px;
 }
 
@@ -782,7 +784,6 @@
   cursor: pointer;
 }
 
-/* .coca-product__daily-pics img:hover {
-  transform: scale(1.05);
-  border-color: #333; 
-} */
+.coca-product__size-note {
+  text-align: center;
+}

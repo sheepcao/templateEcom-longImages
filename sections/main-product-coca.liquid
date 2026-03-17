@@ -14,6 +14,7 @@
   assign label_material = section.settings.material_label | default: 'Material'
   assign label_thickness = section.settings.thickness_label | default: 'Thickness'
   assign label_elasticity = section.settings.elasticity_label | default: 'Elasticity'
+  assign label_size_note = section.settings.size_note | default: '備註：手工測量會有 1-3 公分左右的誤差'
   assign label_daily_pic = section.settings.daily_pic_label | default: 'Daily picture'
   assign label_shipping_return = section.settings.shipping_returns_title | default: 'Shipping & returns'
   assign shipping_returns_content = section.settings.shipping_returns_content | default: 'Shipping: Orders are shipped within 3-5 business days. Free shipping on orders over 11,000 JPY. Returns: Returns/exchanges are accepted within 7 days after delivery for unused items with tags.'
@@ -378,35 +379,38 @@
                 {%- else -%}
                   <p>{{ label_size_empty }}</p>
                 {%- endif -%}
+                <p class="coca-product__size-note">{{ label_size_note }}</p>
               </div>
             </div>
           </div>
 
           <!-- Material / Thickness / Elasticity -->
-          <div class="coca-product__accordion-item active">
-            <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
-              <span>{{ label_material_section }}</span>
-              <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
-            </div>
-            <div class="coca-product__accordion-content">
-              <div class="coca-product__accordion-body">
-                <dl class="coca-product__spec-list">
-                  <div class="coca-product__spec-row">
-                    <dt>{{ label_material }}</dt>
-                    <dd>{{ material_text | default: '' }}</dd>
-                  </div>
-                  <div class="coca-product__spec-row">
-                    <dt>{{ label_thickness }}</dt>
-                    <dd>{{ thickness_text | default: '' }}</dd>
-                  </div>
-                  <div class="coca-product__spec-row">
-                    <dt>{{ label_elasticity }}</dt>
-                    <dd>{{ elasticity_text | default: '' }}</dd>
-                  </div>
-                </dl>
+          {%- if material_text != blank or thickness_text != blank or elasticity_text != blank -%}
+            <div class="coca-product__accordion-item active">
+              <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
+                <span>{{ label_material_section }}</span>
+                <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
+              </div>
+              <div class="coca-product__accordion-content">
+                <div class="coca-product__accordion-body">
+                  <dl class="coca-product__spec-list">
+                    <div class="coca-product__spec-row">
+                      <dt>{{ label_material }}</dt>
+                      <dd>{{ material_text | default: '' }}</dd>
+                    </div>
+                    <div class="coca-product__spec-row">
+                      <dt>{{ label_thickness }}</dt>
+                      <dd>{{ thickness_text | default: '' }}</dd>
+                    </div>
+                    <div class="coca-product__spec-row">
+                      <dt>{{ label_elasticity }}</dt>
+                      <dd>{{ elasticity_text | default: '' }}</dd>
+                    </div>
+                  </dl>
+                </div>
               </div>
             </div>
-          </div>
+          {%- endif -%}
 
           <!-- Shipping -->
           <div class="coca-product__accordion-item active">
@@ -548,6 +552,8 @@
   }
 
   async function galleryGoTo(index, direction = 0) {
+    index = parseInt(index, 10);
+    if (Number.isNaN(index)) return;
     if (!cocaImages.length) return;
     const targetIndex = (index + cocaImages.length) % cocaImages.length;
     if (targetIndex === cocaCurrentIndex) return;
@@ -892,6 +898,12 @@
       "id": "size_info_empty_text",
       "label": "Size empty text",
       "default": "Size information is being prepared."
+    },
+    {
+      "type": "text",
+      "id": "size_note",
+      "label": "Size note",
+      "default": "備註：手工測量會有 1-3 公分左右的誤差"
     },
     {
       "type": "text",

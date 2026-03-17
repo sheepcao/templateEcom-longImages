@@ -29,15 +29,23 @@
   <div class="page-width">
     <div class="title-wrapper-with-link">
       <h1 class="title title--primary">{{ 'sections.cart.title' | t }}</h1>
-      <a href="{{ routes.all_products_collection_url }}" class="underlined-link">
-        {{- 'general.continue_shopping' | t -}}
+      <a href="{{ section.settings.continue_shopping_link | default: routes.all_products_collection_url }}" class="underlined-link">
+        {%- if section.settings.continue_shopping_label != blank -%}
+          {{- section.settings.continue_shopping_label -}}
+        {%- else -%}
+          {{- 'general.continue_shopping' | t -}}
+        {%- endif -%}
       </a>
     </div>
 
     <div class="cart__warnings">
       <h1 class="cart__empty-text">{{ 'sections.cart.empty' | t }}</h1>
-      <a href="{{ routes.all_products_collection_url }}" class="button">
-        {{ 'general.continue_shopping' | t }}
+      <a href="{{ section.settings.continue_shopping_link | default: routes.all_products_collection_url }}" class="button">
+        {%- if section.settings.continue_shopping_label != blank -%}
+          {{ section.settings.continue_shopping_label }}
+        {%- else -%}
+          {{ 'general.continue_shopping' | t }}
+        {%- endif -%}
       </a>
 
       {%- if shop.customer_accounts_enabled and customer == null -%}
@@ -490,6 +498,17 @@
       "unit": "px",
       "label": "t:sections.all.padding.padding_bottom",
       "default": 36
+    },
+    {
+      "type": "text",
+      "id": "continue_shopping_label",
+      "label": "Continue Shopping Label",
+      "default": "继续购物"
+    },
+    {
+      "type": "url",
+      "id": "continue_shopping_link",
+      "label": "Continue Shopping Link"
     }
   ]
 }
