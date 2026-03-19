@@ -9,6 +9,8 @@
   - placeholder_image: Placeholder handle (optional)
   - show_secondary_image: Boolean (optional)
   - show_color_dots: Boolean (optional, default: true)
+  - show_badges: Boolean (optional, default: true)
+  - show_labelbox: Boolean (optional, default: false)
   - quick_add: String ("none" | "standard" | "bulk", optional)
   - show_quick_add: Boolean (optional, true => standard)
   - section_id: String (optional)
@@ -21,13 +23,48 @@
   if show_color_dots == false
     assign show_color_dots_flag = false
   endif
+  assign show_badges_flag = true
+  if show_badges == false
+    assign show_badges_flag = false
+  endif
   if show_quick_add == true and quick_add_mode == 'none'
     assign quick_add_mode = 'standard'
   endif
   assign context_section_id = section_id | default: section.id | default: 'global'
+  assign is_ranking_flag = false
+  if is_ranking == true
+    assign is_ranking_flag = true
+  endif
 -%}
+  <div class="coca-product-item">
+  {%- if product_ref != blank -%}
+    {%- assign show_new_badge = false -%}
+    {%- for tag in product_ref.tags -%}
+      {%- assign normalized_tag = tag | downcase | strip -%}
+      {%- if normalized_tag == 'new' -%}
+        {%- assign show_new_badge = true -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
 
-{%- if product_ref != blank -%}
+    {%- if is_ranking_flag == false -%}
+      <div class="coca-product-card__badges">
+        {%- if show_new_badge -%}
+          <span class="coca-product-card__badge coca-product-card__badge--new">NEW</span>
+        {%- endif -%}
+        {%- if is_ranking_flag == false and product_ref.compare_at_price > product_ref.price and product_ref.available -%}
+          <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
+        {%- endif -%}
+        {%- unless product_ref.available -%}
+          <span class="coca-product-card__badge coca-product-card__badge--soldout">SOLD OUT</span>
+        {%- endunless -%}
+      </div>
+    {%- endif -%}
+
+  {%- if collection_title != blank -%}
+    <span class="coca-product-card__tag">{{ collection_title | upcase }}</span>
+  {%- endif -%}
+
   <div class="coca-product-card">
     <div class="coca-product-card__image-wrapper">
       <a href="{{ product_ref.url }}">
@@ -54,35 +91,17 @@
           {{ 'product-1' | placeholder_svg_tag: 'coca-product-card__image placeholder-svg' }}
         {%- endif -%}
       </a>
-
-      {%- assign show_new_badge = false -%}
-      {%- for tag in product_ref.tags -%}
-        {%- assign normalized_tag = tag | downcase | strip -%}
-        {%- if normalized_tag == 'new' -%}
-          {%- assign show_new_badge = true -%}
-          {%- break -%}
-        {%- endif -%}
-      {%- endfor -%}
-
-      <div class="coca-product-card__badges">
-        {%- if show_new_badge -%}
-          <span class="coca-product-card__badge coca-product-card__badge--new">NEW</span>
-        {%- endif -%}
-        {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
-          <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
-        {%- endif -%}
-        {%- unless product_ref.available -%}
-          <span class="coca-product-card__badge coca-product-card__badge--soldout">SOLD OUT</span>
-        {%- endunless -%}
-      </div>
-
-      {%- if collection_title != blank -%}
-        <span class="coca-product-card__tag">{{ collection_title | upcase }}</span>
-      {%- endif -%}
-
-    </div>
+    </div> 
 
     <div class="coca-product-card__info">
+      {%- if is_ranking_flag == true -%}
+        <div class="coca-product-card__labelbox--ranking">
+          {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
+            <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
       <div class="coca-product-card__heading">
         <h3 class="coca-product-card__name">
           <a href="{{ product_ref.url }}">{{ product_ref.title | escape }}</a>
@@ -102,8 +121,8 @@
       </div>
 
       {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
-        <p class="coca-product-card__price coca-product-card__price--sale">
-          <span class="coca-product-card__price-current">{{ product_ref.price | money }}</span>
+        <p class="coca-product-card__price">
+          <span class="coca-product-card__price coca-product-card__price-sale">{{ product_ref.price | money }}</span>
           <s class="coca-product-card__price-compare">{{ product_ref.compare_at_price | money }}</s>
         </p>
       {%- else -%}
@@ -255,4 +274,4 @@
     </div>
   </div>
 {%- endif -%}
-
+</div>

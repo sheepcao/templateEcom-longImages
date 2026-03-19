@@ -7,6 +7,15 @@
   assign logo_height = section.settings.logo_height | default: 40
   assign logo_width_mobile = section.settings.logo_width_mobile | default: 100
   assign logo_height_mobile = section.settings.logo_height_mobile | default: 30
+  assign account_button_text = section.settings.account_text | default: section.settings.login_text | default: 'Account'
+
+  # Handle logo - use image_url filter
+  assign logo_src = settings.logo
+  assign logo_src_mobile = settings.logo
+  if logo_src != blank
+    assign logo_src = logo_src | image_url: width: logo_width
+    assign logo_src_mobile = logo_src_mobile | image_url: width: logo_width_mobile
+  endif
 -%}
 
 <!-- Desktop Header -->
@@ -14,11 +23,12 @@
   <header class="coca-header">
     <!-- Logo -->
     <a href="{{ routes.root_url }}" class="coca-logo">
-      {%- if settings.logo != blank -%}
-        <img src="{{ settings.logo | image_url: width: logo_width | times: 2 }}" 
-             alt="{{ shop.name }}" 
+      {%- if logo_src != blank -%}
+        <img src="{{ logo_src }}"
+             alt="{{ shop.name }}"
              width="{{ logo_width }}"
              height="{{ logo_height }}"
+             loading="lazy"
              style="max-height: {{ logo_height }}px; width: {{ logo_width }}px;">
       {%- else -%}
         {{ shop.name }}
@@ -90,7 +100,7 @@
 
       <!-- Account Icon -->
       {%- if shop.customer_accounts_enabled -%}
-        <a href="{%- if customer -%}{{ routes.account_url }}{%- else -%}{{ routes.account_login_url }}{%- endif -%}" 
+        <a href="{{ routes.account_login_url }}" 
            class="coca-icon-btn" 
            aria-label="{{ 'customer.account.title' | t }}">
           {%- render 'coca-icon', icon: 'account' -%}
@@ -118,11 +128,12 @@
 
     <!-- Mobile Logo -->
     <a href="{{ routes.root_url }}" class="coca-mobile-logo">
-      {%- if settings.logo != blank -%}
-        <img src="{{ settings.logo | image_url: width: logo_width_mobile | times: 2 }}" 
-             alt="{{ shop.name }}" 
+      {%- if logo_src_mobile != blank -%}
+        <img src="{{ logo_src_mobile }}"
+             alt="{{ shop.name }}"
              width="{{ logo_width_mobile }}"
              height="{{ logo_height_mobile }}"
+             loading="lazy"
              style="max-height: {{ logo_height_mobile }}px; width: {{ logo_width_mobile }}px;">
       {%- else -%}
         {{ shop.name }}
@@ -170,12 +181,8 @@
       </a>
     {%- endif -%}
     {%- if section.settings.login_text != blank -%}
-      <a href="{% if customer %}{{ routes.account_url }}{% else %}{{ routes.account_login_url }}{% endif %}" class="coca-drawer__btn coca-drawer__btn--secondary">
-        {% if customer %}
-          {{ section.settings.account_text }}
-        {% else %}
-          {{ section.settings.login_text }}
-        {% endif %}
+      <a href="{{ routes.account_login_url }}" class="coca-drawer__btn coca-drawer__btn--secondary">
+        {{ account_button_text }}
       </a>
     {%- endif -%}
     {%- if section.settings.wishlist_text != blank -%}

@@ -658,7 +658,9 @@
           {%- else -%}
             <div class="coca-product-grid">
               {%- for product in collection.products -%}
-                {%- render 'card-product-coca', product: product, show_color_dots: false -%}
+                <div class="coca-product-item">
+                  {%- render 'card-product-coca', product: product, show_color_dots: false -%}
+                </div>
               {%- endfor -%}
             </div>
 

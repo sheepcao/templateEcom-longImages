@@ -1,3 +1,6 @@
+.coca-product-item {
+  position: relative;
+}
 .coca-product-card {
   position: relative;
 }
@@ -40,25 +43,31 @@
 }
 
 .coca-product-card__badges {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  z-index: 2;
+    gap: 4px;
+    width: 26px;
+    height: 26px;
+    place-items: center;
+    font-size: var(--coca-font-size-sm, 12px);
+    font-weight: 700;
+    color: var(--coca-color-white, #fff);
+    pointer-events: none;
+    display: block!important;
 }
 
 .coca-product-card__badge {
   background: #f0dfcb;
   color: #6a4a2f;
-  border: 1px solid #e4cdae;
-  font-size: 10px;
-  line-height: 1.1;
+  font-size: 11px;
   padding: 3px 6px;
   letter-spacing: 0.06em;
   display: inline-flex;
-  font-weight: 600;
+  height: 26px;
+  font-weight: 400;
+  padding: 0 13px !important;
+  line-height: 26px;
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 .coca-product-card__badge--new {
@@ -68,9 +77,15 @@
 }
 
 .coca-product-card__badge--sale {
-  background: #bb4238;
+  background: #d02929;
   color: #fff;
-  border-color: #bb4238;
+  background-color: #d02929;
+}
+
+.coca-product-card__labelbox--ranking {
+  position: relative;
+  height: 26px;
+  margin-bottom: 8px;
 }
 
 .coca-product-card__badge--soldout {
@@ -159,16 +174,12 @@
   color: #333;
 }
 
-.coca-product-card__price--sale {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
+.coca-product-card__price-sale {
+  color: #d02929;
 }
 
 .coca-product-card__price-current {
-  color: #333;
-  font-weight: 600;
+  color: #d02929;
 }
 
 .coca-product-card__price-compare {
@@ -249,7 +260,19 @@
     font-size: 20px;
   }
 
-  .coca-product-card__name {
-    font-size: 12px;
+  .coca-product-card__badges {
+    height: 16px;
+    width: 16px;
+  }
+
+  .coca-product-card__badge {
+    height: 16px;
+    line-height: 16px;
+    padding: 0 4px !important;
+  }
+  
+  .coca-product-card__labelbox--ranking {
+    margin-bottom: 4px;
+    height: 16px;
   }
 }

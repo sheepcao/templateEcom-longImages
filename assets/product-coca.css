@@ -225,10 +225,33 @@
 
 /* Price */
 .coca-product__price {
-  font-size: 26px;
+  font-size: 36px;
   font-weight: 500;
   color: #333;
   margin-bottom: 30px;
+}
+
+.coca-product__price {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.coca-product__price-sale {
+  color: #d02929;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.coca-product__price-compare {
+  color: #999;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
 }
 
 .coca-product__price-tax {
@@ -326,8 +349,9 @@
 
 .coca-product__size-btn.active {
   background: #333;
-  color: #fff !important;
   border-color: #333;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
 }
 
 .coca-product__size-btn:disabled {
@@ -679,6 +703,10 @@
   
   .coca-product__price {
     font-size: 30px;
+  }
+
+  .coca-product__price-compare {
+    font-size: 15px;
   }
   
   .coca-product__actions {

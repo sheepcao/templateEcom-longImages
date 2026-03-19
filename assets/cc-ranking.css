@@ -61,7 +61,7 @@
 
 /* Rank badge */
 .cc-ranking__badge {
-  position: absolute;
+  /* position: absolute; */
   top: 0;
   left: 0;
   width: 26px;
@@ -123,6 +123,12 @@
     margin-top: 14px;
   }
   .cc-ranking__viewall--mobile { display: inline-flex; }
+
+  .cc-ranking__badge {
+    height: 20px;
+    width: 20px;
+    font-weight: 500;
+  }
 }
 
 .cc-ranking__empty {

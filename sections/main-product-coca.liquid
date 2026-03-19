@@ -180,8 +180,16 @@
         <h1 class="coca-product__title">{{ product.title | escape }}</h1>
 
         <!-- Price -->
-        <div class="coca-product__price">
-          &yen;{{ current_variant.price | money_without_currency | replace: ',', '' }}
+        <div>
+          {%- if current_variant.compare_at_price > current_variant.price and current_variant.available -%}
+            {% comment %} <span class="coca-product__badge coca-product__badge--sale">SALE</span> {% endcomment %}
+            <p class="coca-product__price">
+              <span class="coca-product__price coca-product__price-sale">{{ current_variant.price | money }}</span>
+              <s class="coca-product__price-compare">{{ current_variant.compare_at_price | money }}</s>
+            </p>
+          {%- else -%}
+            <p class="coca-product__price">{{ current_variant.price | money }}</p>
+          {%- endif -%}
         </div>
 
         <!-- Judge.me Preview Badge -->
@@ -705,7 +713,21 @@
     }
 
     form.querySelector('input[name="id"]').value = selectedVariant.id;
-    document.querySelector('.coca-product__price').innerHTML = '&yen;' + (selectedVariant.price / 100).toLocaleString();
+
+    const formatMoney = (cents) => `¥${(cents / 100).toLocaleString('ja-JP')}`;
+    const hasDiscount =
+      selectedVariant.compare_at_price &&
+      selectedVariant.compare_at_price > selectedVariant.price &&
+      selectedVariant.available;
+    const priceHtml = hasDiscount
+      ? `<span class="coca-product__badge coca-product__badge--sale">SALE</span>
+        <p class="coca-product__price">
+          <span class="coca-product__price
+    coca-product__price-sale">${formatMoney(selectedVariant.price)}</span>
+          <s class="coca-product__price-compare">${formatMoney(selectedVariant.compare_at_price)}</s>
+        </p>`
+      : `<p class="coca-product__price">${formatMoney(selectedVariant.price)}</p>`;
+    document.querySelector('.coca-product__price').innerHTML = priceHtml;
 
     const addButton = form.querySelector('.coca-product__add-cart');
     if (selectedVariant.available) {
