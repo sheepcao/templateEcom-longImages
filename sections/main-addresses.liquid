@@ -106,7 +106,7 @@
               <select
                 id="AddressCountryNew"
                 name="address[country]"
-                data-default="{{ form.country }}"
+                data-default="{% if form.country != blank %}{{ form.country }}{% else %}Taiwan{% endif %}"
                 autocomplete="country"
               >
                 {{ all_country_option_tags }}

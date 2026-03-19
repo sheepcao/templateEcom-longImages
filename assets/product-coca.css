@@ -326,7 +326,7 @@
 
 .coca-product__size-btn.active {
   background: #333;
-  color: #fff;
+  color: #fff !important;
   border-color: #333;
 }
 

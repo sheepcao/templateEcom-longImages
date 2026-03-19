@@ -138,6 +138,13 @@
   width: 180px;
   outline: none;
   background: transparent;
+  box-shadow: none;
+}
+
+.coca-search-box input:focus,
+.coca-search-box input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .coca-search-box input::placeholder {
