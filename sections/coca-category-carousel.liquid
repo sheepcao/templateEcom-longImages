@@ -1,4 +1,10 @@
 {{ 'component-card.css' | asset_url | stylesheet_tag }}
+<style>
+  .cc-cat__track { user-select: none; }
+  .cc-cat__track img { -webkit-user-drag: none; }
+  .cc-cat__track.is-dragging a,
+  .cc-cat__track.is-dragging button { pointer-events: none; }
+</style>
 {{ 'component-price.css' | asset_url | stylesheet_tag }}
 {{ 'cc-category-carousel.css' | asset_url | stylesheet_tag }}
 
@@ -267,6 +273,9 @@
     track.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', onMove, { passive: false });
     window.addEventListener('mouseup', onUp);
+
+    // Prevent native image/link drag from interfering with scroll
+    track.addEventListener('dragstart', (e) => e.preventDefault());
 
     track.addEventListener('touchstart', onDown, { passive: true });
     track.addEventListener('touchmove', onMove, { passive: false });

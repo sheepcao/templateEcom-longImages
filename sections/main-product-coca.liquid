@@ -237,6 +237,8 @@
                                 class="coca-product__color-swatch {% if option.selected_value == value %}active{% endif %}"
                                 onclick="selectOption({{ option.position }}, '{{ value | escape }}', this)"
                                 title="{{ value | escape }}"
+                                data-option-position="{{ option.position }}"
+                                data-option-value="{{ value | escape }}"
                                 {%- if variant_image != blank -%}
                                   data-image-src="{{ variant_image | image_url: width: 800 }}"
                                   data-image-id="{{ variant_image.id }}"
@@ -284,6 +286,8 @@
                         <button type="button" 
                                 class="coca-product__size-btn {% if option.selected_value == value %}active{% endif %}"
                                 onclick="selectOption({{ option.position }}, '{{ value | escape }}', this)"
+                                data-option-position="{{ option.position }}"
+                                data-option-value="{{ value | escape }}"
                                 {% unless value_available %}disabled{% endunless %}>
                           {{ value }}
                         </button>
@@ -402,18 +406,24 @@
               <div class="coca-product__accordion-content">
                 <div class="coca-product__accordion-body">
                   <dl class="coca-product__spec-list">
-                    <div class="coca-product__spec-row">
-                      <dt>{{ label_material }}</dt>
-                      <dd>{{ material_text | default: '' }}</dd>
-                    </div>
-                    <div class="coca-product__spec-row">
-                      <dt>{{ label_thickness }}</dt>
-                      <dd>{{ thickness_text | default: '' }}</dd>
-                    </div>
-                    <div class="coca-product__spec-row">
-                      <dt>{{ label_elasticity }}</dt>
-                      <dd>{{ elasticity_text | default: '' }}</dd>
-                    </div>
+                    {%- if material_text != blank -%}
+                      <div class="coca-product__spec-row">
+                        <dt>{{ label_material }}</dt>
+                        <dd>{{ material_text | default: '' }}</dd>
+                      </div>
+                    {%- endif -%}
+                    {%- if thickness_text != blank -%}
+                      <div class="coca-product__spec-row">
+                        <dt>{{ label_thickness }}</dt>
+                        <dd>{{ thickness_text | default: '' }}</dd>
+                      </div>
+                    {%- endif -%}
+                    {%- if elasticity_text != blank -%}
+                      <div class="coca-product__spec-row">
+                        <dt>{{ label_elasticity }}</dt>
+                        <dd>{{ elasticity_text | default: '' }}</dd>
+                      </div>
+                    {%- endif -%}
                   </dl>
                 </div>
               </div>
@@ -530,6 +540,7 @@
 
 <script>
   // ========== Gallery Controller ==========
+  const cocaVariants = {{ product.variants | json }};
   const cocaImages = JSON.parse(document.getElementById('coca-images-data').textContent);
   let cocaCurrentIndex = 0;
   let cocaGalleryAnimating = false;
@@ -696,14 +707,42 @@
     updateVariant();
   }
 
+  function cocaSyncOptionsFromUrl() {
+    const form = document.getElementById('coca-product-form');
+    if (!form) return;
+
+    const url = new URL(window.location.href);
+    const variantId = url.searchParams.get('variant');
+    if (!variantId) return;
+
+    const selectedVariant = cocaVariants.find((v) => String(v.id) === String(variantId));
+    if (!selectedVariant) return;
+
+    form.querySelector('input[name="id"]').value = selectedVariant.id;
+
+    for (let i = 1; i <= 3; i++) {
+      const value = selectedVariant['option' + i];
+      if (!value) continue;
+
+      const hiddenInput = document.getElementById('coca-option-' + i);
+      if (hiddenInput) hiddenInput.value = value;
+
+      const selectedLabel = document.getElementById('selected-option-' + i);
+      if (selectedLabel) selectedLabel.textContent = value;
+
+      document
+        .querySelectorAll(`[data-option-position="${i}"]`)
+        .forEach((el) => el.classList.toggle('active', el.dataset.optionValue === value));
+    }
+  }
+
   // ========== Update Variant ==========
   function updateVariant() {
     const form = document.getElementById('coca-product-form');
     const formData = new FormData(form);
-    const variants = {{ product.variants | json }};
-    let selectedVariant = variants[0];
+    let selectedVariant = cocaVariants[0];
 
-    for (const variant of variants) {
+    for (const variant of cocaVariants) {
       let match = true;
       {% for option in product.options %}
         const option{{ forloop.index }} = formData.get('option{{ forloop.index }}') || document.querySelector('[name="option{{ forloop.index }}"]')?.value || variant.option{{ forloop.index }};
@@ -738,6 +777,13 @@
       addButton.textContent = 'SOLD OUT';
     }
     document.querySelector('.coca-product__meta').textContent = {{ label_product_code | json }} + ': ' + (selectedVariant.sku || selectedVariant.id);
+
+    if (window.history && window.history.replaceState) {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('variant', selectedVariant.id);
+      const query = nextUrl.searchParams.toString();
+      window.history.replaceState({}, '', nextUrl.pathname + (query ? `?${query}` : '') + nextUrl.hash);
+    }
   }
 
   // ========== Wishlist ==========
@@ -785,6 +831,7 @@
       });
   });
 
+  cocaSyncOptionsFromUrl();
   updateVariant();
   initGallerySwipe();
   

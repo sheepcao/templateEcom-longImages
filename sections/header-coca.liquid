@@ -175,11 +175,11 @@
 
   <!-- Action Buttons -->
   <div class="coca-drawer__buttons">
-    {%- if section.settings.member_register_text != blank -%}
+    {% comment %} {%- if section.settings.member_register_text != blank -%}
       <a href="{{ section.settings.member_register_link | default: routes.account_register_url }}" class="coca-drawer__btn coca-drawer__btn--primary">
         {{ section.settings.member_register_text }}
       </a>
-    {%- endif -%}
+    {%- endif -%} {% endcomment %}
     {%- if section.settings.login_text != blank -%}
       <a href="{{ routes.account_login_url }}" class="coca-drawer__btn coca-drawer__btn--secondary">
         {{ account_button_text }}
@@ -190,11 +190,11 @@
         {{ section.settings.wishlist_text }}
       </a>
     {%- endif -%}
-    {%- if section.settings.store_list_text != blank -%}
+    {% comment %} {%- if section.settings.store_list_text != blank -%}
       <a href="{{ section.settings.store_list_link | default: '/pages/stores' }}" class="coca-drawer__btn coca-drawer__btn--outline">
         {{ section.settings.store_list_text }}
       </a>
-    {%- endif -%}
+    {%- endif -%} {% endcomment %}
   </div>
 
   <!-- Navigation -->

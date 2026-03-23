@@ -490,12 +490,20 @@
 .coca-product__accordion-content {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.28s ease;
   will-change: max-height;
 }
 
 .coca-product__accordion-item.active .coca-product__accordion-content {
+  max-height: none;
   padding-bottom: 20px;
+}
+
+.coca-accordion-ready .coca-product__accordion-content {
+  transition: max-height 0.28s ease;
+}
+
+.coca-accordion-ready .coca-product__accordion-item.active .coca-product__accordion-content {
+  max-height: var(--coca-accordion-max-height, none);
 }
 
 .coca-product__accordion-item.active .coca-product__accordion-toggle {

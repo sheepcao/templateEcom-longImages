@@ -102,6 +102,7 @@ function cocaInitAccordionHeights(root) {
 
 document.addEventListener('DOMContentLoaded', function() {
   cocaInitAccordionHeights();
+  document.documentElement.classList.add('coca-accordion-ready');
 });
 
 /**
