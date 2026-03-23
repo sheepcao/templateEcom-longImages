@@ -43,6 +43,7 @@
 .pagination__item.is-current {
   color: #111;
   font-weight: 500;
+  position: relative;
 }
 
 .pagination__item--gap,

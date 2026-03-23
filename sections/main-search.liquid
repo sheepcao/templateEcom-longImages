@@ -61,6 +61,21 @@
       row-gap: 3rem;
     }
   }
+
+  /* If any theme CSS overrides flex widths (causing 3 columns), force a real CSS grid on desktop. */
+  @media screen and (min-width: 990px) {
+    .template-search .product-grid {
+      display: grid;
+      grid-template-columns: repeat({{ section.settings.columns_desktop }}, minmax(0, 1fr));
+      column-gap: var(--grid-desktop-horizontal-spacing);
+      row-gap: var(--grid-desktop-vertical-spacing);
+    }
+
+    .template-search .product-grid > .grid__item {
+      width: auto;
+      max-width: none;
+    }
+  }
 </style>
 
 {%- liquid
@@ -276,7 +291,7 @@
             >
               <div class="loading-overlay gradient"></div>
               <ul
-                class="grid product-grid grid--2-col-tablet-down grid--{{ section.settings.columns_desktop }}-col-desktop"
+                class="grid product-grid grid--2-col-tablet-down grid--{{ section.settings.columns_desktop }}-col-tablet grid--{{ section.settings.columns_desktop }}-col-desktop"
                 role="list"
               >
                 {%- assign skip_card_product_styles = false -%}
