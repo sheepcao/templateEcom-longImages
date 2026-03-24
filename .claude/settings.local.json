@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n heart assets/*.svg snippets/coca-icon.liquid)"
+    ]
+  }
+}

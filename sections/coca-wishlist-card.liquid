@@ -1,0 +1,8 @@
+{{ 'card-product-coca.css' | asset_url | stylesheet_tag }}
+{%- render 'card-product-coca', product: product, show_secondary_image: true -%}
+
+{% schema %}
+{
+  "name": "Coca Wishlist Card"
+}
+{% endschema %}
