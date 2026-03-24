@@ -335,29 +335,6 @@
   letter-spacing: 1px;
 }
 
-/* Wishlist Button */
-.coca-product-card__wishlist {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 5px;
-}
-
-.coca-product-card__wishlist svg {
-  width: 20px;
-  height: 20px;
-  stroke: #333;
-  fill: none;
-}
-
-.coca-product-card__wishlist:hover svg,
-.coca-product-card__wishlist--active svg {
-  fill: #333;
-}
-
 /* Product Info */
 .coca-product-item__info {
   padding: 12px 0;

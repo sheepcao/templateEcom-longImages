@@ -305,8 +305,8 @@
         "title": "是否有帳號？",
         "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">登入</a>以加速結帳。"
       },
-      "estimated_total": "估計總金額",
-      "new_estimated_total": "新的估計總金額",
+      "estimated_total": "商品總金額",
+      "new_estimated_total": "新的商品總金額",
       "duties_and_taxes_included_shipping_at_checkout_with_policy_html": "已包含關稅和稅額。結帳時計算折扣和<a href=\"{{ link }}\">運費</a>。",
       "duties_and_taxes_included_shipping_at_checkout_without_policy": "已包含關稅和稅額。結帳時計算折扣和運費。",
       "taxes_included_shipping_at_checkout_with_policy_html": "已包含稅額。結帳時計算折扣和<a href=\"{{ link }}\">運費</a>。",

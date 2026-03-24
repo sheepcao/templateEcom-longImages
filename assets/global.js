@@ -1168,6 +1168,10 @@ class ProductRecommendations extends HTMLElement {
         if (html.querySelector('.grid__item')) {
           this.classList.add('product-recommendations--loaded');
         }
+
+        if (window.CocaWishlist) {
+          window.CocaWishlist.refreshButtons(this);
+        }
       })
       .catch((e) => {
         console.error(e);

@@ -285,12 +285,6 @@
       {%- assign has_size_filter_options = true -%}
     {%- endif -%}
 
-    {%- comment -%}
-      Some themes/stores intermittently return `collection.filters` without a `price_range` filter on initial render
-      (e.g. caching/availability). Since we have predefined price buckets, render PRICE unconditionally when enabled
-      and fall back to Shopify’s standard price params when the price_range filter object is missing.
-    {%- endcomment -%}
-
     <!-- Mobile Filter Bar -->
     <div class="coca-mobile-filter-bar">
       <div class="coca-mobile-filter__list">
@@ -354,74 +348,30 @@
 
         <!-- Price Filter -->
         {%- if section.settings.show_price_filter -%}
-          {%- assign coca_price_min_param = 'filter.v.price.gte' -%}
-          {%- assign coca_price_max_param = 'filter.v.price.lte' -%}
-          {%- assign coca_price_current_min = '' -%}
-          {%- assign coca_price_current_max = '' -%}
-          {%- if price_range_filter != blank -%}
-            {%- assign coca_price_min_param = price_range_filter.min_value.param_name -%}
-            {%- assign coca_price_max_param = price_range_filter.max_value.param_name -%}
-            {%- assign coca_price_current_min = price_range_filter.min_value.value | default: '' -%}
-            {%- assign coca_price_current_max = price_range_filter.max_value.value | default: '' -%}
-          {%- endif -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
               <span class="coca-filter__title">PRICE</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__options coca-filter__price-list">
-              {%- if price_list_filter != blank and price_list_filter.values.size > 0 -%}
-                {%- for value in price_list_filter.values -%}
-                  <label class="coca-filter__option">
-                    <input
-                      type="checkbox"
-                      {% if value.active %}checked{% endif %}
-                      data-url-add="{{ value.url_to_add }}"
-                      data-url-remove="{{ value.url_to_remove }}"
-                      data-param="{{ price_list_filter.param_name }}"
-                      data-value="{{ value.value | escape }}"
-                      onchange="cocaApplyListFilter(this)"
-                    >
-                    <span>{{ value.label | escape }}</span>
-                  </label>
-                {%- endfor -%}
-              {%- else -%}
-                {%- assign price_buckets_raw = section.settings.price_buckets
-                  | default: '0~300,300~500,500~800,800~1200,1200~1500,1500~'
-                -%}
-                {%- assign price_buckets = price_buckets_raw | split: ',' -%}
-                {%- for price_label in price_buckets -%}
-                  {%- assign price_parts = price_label | split: '~' -%}
-                  {%- assign bucket_min_display = price_parts[0] | strip -%}
-                  {%- assign bucket_max_display = price_parts[1] | strip -%}
-                  {%- assign bucket_min = bucket_min_display | default: 0 -%}
-                  {%- assign bucket_max = '' -%}
-                  {%- if bucket_max_display != blank -%}
-                    {%- assign bucket_max = bucket_max_display -%}
-                  {%- endif -%}
-                  {%- assign bucket_active = false -%}
-                  {%- assign bucket_min_cent = bucket_min | times: 100 -%}
-                  {%- assign bucket_max_cent = bucket_max | times: 100 -%}
-                  {%- if coca_price_current_min != '' or coca_price_current_max != '' -%}
-                    {%- if coca_price_current_min == bucket_min_cent and coca_price_current_max == bucket_max_cent -%}
-                      {%- assign bucket_active = true -%}
-                    {%- endif -%}
-                  {%- endif -%}
-
-                  <label class="coca-filter__option">
-                    <input
-                      type="checkbox"
-                      {% if bucket_active %}checked{% endif %}
-                      data-coca-price-min-param="{{ coca_price_min_param }}"
-                      data-coca-price-max-param="{{ coca_price_max_param }}"
-                      data-coca-price-min="{{ bucket_min }}"
-                      data-coca-price-max="{{ bucket_max }}"
-                      onchange="cocaApplyPriceRange(this, window.location.href, '{{ coca_price_min_param }}', '{{ coca_price_max_param }}', '{{ bucket_min }}', '{{ bucket_max }}')"
-                    >
-                    <span>{{ price_label }}</span>
-                  </label>
-                {%- endfor -%}
-              {%- endif -%}
+              {%- assign price_buckets_raw = section.settings.price_buckets
+                | default: '0~300,300~500,500~800,800~1200,1200~1500,1500~'
+              -%}
+              {%- assign price_buckets = price_buckets_raw | split: ',' -%}
+              {%- for price_label in price_buckets -%}
+                {%- assign price_parts = price_label | split: '~' -%}
+                {%- assign bucket_min = price_parts[0] | strip -%}
+                {%- assign bucket_max = price_parts[1] | strip -%}
+                <label class="coca-filter__option">
+                  <input
+                    type="checkbox"
+                    data-price-min="{{ bucket_min }}"
+                    data-price-max="{{ bucket_max }}"
+                    onchange="cocaApplyPriceRange(this, window.location.href, 'filter.v.price.gte', 'filter.v.price.lte', '{{ bucket_min }}', '{{ bucket_max }}')"
+                  >
+                  <span>{{ price_label }}</span>
+                </label>
+              {%- endfor -%}
             </div>
           </div>
         {%- endif -%}
@@ -435,7 +385,7 @@
             </div>
             <div class="coca-filter__color-list">
               {%- assign color_groups_raw = section.settings.color_groups
-                | default: '白色系|#f5f5f5|白色,象牙白,米白色;黑色系|#222222|黑色,炭黑色;灰色系|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色系|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色系|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色系|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色系|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色系|#8c6aa5|浅紫色,紫色,薰衣草色;黄色系|#d5b44a|浅黄色,驼色,黄色,金色;粉色系|#d99ab2|浅粉色,粉色,烟粉色;红色系|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色系|#e8834a|浅橙色,橙色,砖橙色'
+                | default: '白色|#f5f5f5|白色,象牙白,米白色;黑色|#222222|黑色,炭黑色;灰色|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色|#8c6aa5|浅紫色,紫色,薰衣草色;黄色|#d5b44a|浅黄色,驼色,黄色,金色;粉色|#d99ab2|浅粉色,粉色,烟粉色;红色|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色|#e8834a|浅橙色,橙色,砖橙色'
               -%}
               {%- assign color_groups = color_groups_raw | split: ';' -%}
               {%- for group in color_groups -%}
@@ -447,28 +397,31 @@
                 {%- assign group_target_url = '' -%}
                 {%- if color_filter != blank -%}
                   {%- for fv in color_filter.values -%}
+                    {%- assign fv_is_in_group = false -%}
                     {%- for sub in group_sub_colors -%}
                       {%- if fv.label == sub -%}
-                        {%- if fv.active -%}
-                          {%- assign group_active = true -%}
-                          {%- assign group_target_url = fv.url_to_remove -%}
-                        {%- elsif group_target_url == '' -%}
-                          {%- assign group_target_url = fv.url_to_add -%}
-                        {%- endif -%}
+                        {%- assign fv_is_in_group = true -%}
                         {%- break -%}
                       {%- endif -%}
                     {%- endfor -%}
+                    {%- if fv_is_in_group -%}
+                      {%- if fv.active -%}
+                        {%- assign group_active = true -%}
+                        {%- assign group_target_url = fv.url_to_remove -%}
+                      {%- elsif group_target_url == '' -%}
+                        {%- assign group_target_url = fv.url_to_add -%}
+                      {%- endif -%}
+                      {%- break -%}
+                    {%- endif -%}
                   {%- endfor -%}
                 {%- endif -%}
                 <label class="coca-filter__color-item">
                   <input
                     type="checkbox"
-                    {% if group_active %}
-                      checked
-                    {% endif %}
-                    {%- if group_target_url != '' -%}
-                      onchange="cocaApplyColor(this, window.location.href, '{{ color_filter.param_name }}', '{{ group_name }}')"
-                    {%- endif -%}
+                    {% if group_active %}checked{% endif %}
+                    data-color-param="{{ color_filter.param_name | default: 'filter.v.option.顏色' }}"
+                    data-color-value="{{ group_name }}"
+                    onchange="cocaApplyColor(this, window.location.href, '{{ color_filter.param_name | default: 'filter.v.option.顏色' }}', '{{ group_name }}')"
                   >
                   <span class="coca-filter__color-swatch" style="background: {{ group_hex }};"></span>
                   <span>{{ group_name }}</span>
@@ -647,6 +600,28 @@
 
     const query = url.searchParams.toString();
     window.location.href = url.pathname + (query ? `?${query}` : '');
+  }
+
+  function cocaSyncPriceCheckedFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const urlMin = params.get('filter.v.price.gte') || '';
+    const urlMax = params.get('filter.v.price.lte') || '';
+    document.querySelectorAll('.coca-filter__price-list input[type="checkbox"]').forEach((input) => {
+      const bMin = input.dataset.priceMin || '';
+      const bMax = input.dataset.priceMax || '';
+      input.checked = (bMin === urlMin && bMax === urlMax && (urlMin !== '' || urlMax !== ''));
+    });
+  }
+
+  function cocaSyncColorCheckedFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    document.querySelectorAll('.coca-filter__color-list input[type="checkbox"]').forEach((input) => {
+      const param = input.dataset.colorParam;
+      const value = input.dataset.colorValue;
+      if (!param || !value) return;
+      const activeValues = params.getAll(param).map((v) => v.toLowerCase());
+      input.checked = activeValues.includes(value.toLowerCase());
+    });
   }
 
   function cocaApplyColor(input, baseUrl, param, value) {
@@ -833,6 +808,8 @@
   }
 
   cocaSyncCategoryCheckedFromUrl();
+  cocaSyncPriceCheckedFromUrl();
+  cocaSyncColorCheckedFromUrl();
 </script>
 
 {% schema %}
@@ -878,7 +855,7 @@
       "id": "color_groups",
       "label": "Color groups",
       "info": "Format: 名称|#hex|子色1,子色2;下一组... Use ; to separate groups, | to separate fields, , to separate sub-colors.",
-      "default": "白色系|#f5f5f5|白色,象牙白,米白色;黑色系|#222222|黑色,炭黑色;灰色系|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色系|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色系|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色系|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色系|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色系|#8c6aa5|浅紫色,紫色,薰衣草色;黄色系|#d5b44a|浅黄色,驼色,黄色,金色;粉色系|#d99ab2|浅粉色,粉色,烟粉色;红色系|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色系|#e8834a|浅橙色,橙色,砖橙色"
+      "default": "白色|#f5f5f5|白色,象牙白,米白色;黑色|#222222|黑色,炭黑色;灰色|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色|#8c6aa5|浅紫色,紫色,薰衣草色;黄色|#d5b44a|浅黄色,驼色,黄色,金色;粉色|#d99ab2|浅粉色,粉色,烟粉色;红色|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色|#e8834a|浅橙色,橙色,砖橙色"
     },
     {
       "type": "checkbox",

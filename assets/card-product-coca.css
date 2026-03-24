@@ -136,13 +136,14 @@
 .coca-product-card__wishlist svg {
   width: 17px;
   height: 17px;
-  stroke: currentColor;
+  stroke: #333;
   fill: none;
 }
 
 .coca-product-card__wishlist.is-active svg,
 .coca-product-card__wishlist[aria-pressed='true'] svg {
-  fill: #111;
+  fill: #E8386e;
+  stroke: #E8386e;
 }
 
 .coca-product-card__name {

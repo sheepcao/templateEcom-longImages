@@ -282,7 +282,7 @@
                             {%- endfor -%}
                         {%- endcase -%}
                         <button type="button" 
-                                class="coca-product__size-btn {% if option.selected_value == value %}active{% endif %}"
+                                class="coca-product__btn coca-product__size-btn {% if option.selected_value == value %}active{% endif %}"
                                 onclick="selectOption({{ option.position }}, '{{ value | escape }}', this)"
                                 {% unless value_available %}disabled{% endunless %}>
                           {{ value }}
@@ -297,14 +297,14 @@
 
           <!-- Quantity & Add to Cart -->
           <div class="coca-product__actions">
-            <div class="coca-product__quantity">
+            <div class="coca-product__btn coca-product__quantity">
               <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(-1)">-</button>
               <input type="number" name="quantity" value="1" min="1" class="coca-product__quantity-input" id="coca-quantity">
               <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(1)">+</button>
             </div>
             
             <button type="submit" 
-                    class="coca-product__add-cart"
+                    class="coca-product__btn coca-product__add-cart"
                     {% unless current_variant.available %}disabled{% endunless %}>
               {%- if current_variant.available -%}
                 {{ label_add_to_cart }}
@@ -313,7 +313,12 @@
               {%- endif -%}
             </button>
             
-            <button type="button" class="coca-product__wishlist" onclick="toggleWishlist(this)">
+            <button type="button"
+                    class="coca-product__btn coca-product__wishlist js-coca-wishlist-btn"
+                    data-product-handle="{{ product.handle }}"
+                    data-product-id="{{ product.id }}"
+                    aria-label="Add to wishlist"
+                    aria-pressed="false">
               {%- render 'coca-icon', icon: 'heart' -%}
             </button>
           </div>
@@ -528,6 +533,24 @@
     </div>
   </div>
 </div>
+
+<!-- Wishlist early init: run before defer scripts fire -->
+<script>
+  (function () {
+    try {
+      var items = JSON.parse(window.localStorage.getItem('coca_wishlist_handles_v1') || '[]');
+      var handle = '{{ product.handle | escape }}';
+      if (Array.isArray(items) && items.indexOf(handle) > -1) {
+        var btn = document.querySelector('.coca-product__wishlist.js-coca-wishlist-btn');
+        if (btn) {
+          btn.classList.add('coca-product__wishlist--active', 'coca-product-card__wishlist--active');
+          btn.setAttribute('aria-pressed', 'true');
+          btn.setAttribute('aria-label', 'Remove from wishlist');
+        }
+      }
+    } catch (e) {}
+  })();
+</script>
 
 <!-- Notification -->
 <div id="coca-notification" class="coca-product__notification">
@@ -747,10 +770,7 @@
   }
 
   // ========== Wishlist ==========
-  function toggleWishlist(button) {
-    button.classList.toggle('coca-product__wishlist--active');
-    cocaShowNotification(button.classList.contains('coca-product__wishlist--active') ? 'Added to wishlist' : 'Removed from wishlist');
-  }
+  // Handled by coca-wishlist.js via .js-coca-wishlist-btn
 
   // ========== Add to Cart ==========
   document.getElementById('coca-product-form').addEventListener('submit', function(e) {
@@ -806,6 +826,27 @@
       galleryGoTo(index);
     });
   });
+
+  // Allow vertical page scroll when touch starts on thumbnail strip
+  (function () {
+    const thumbList = document.querySelector('.coca-product__thumbnail-list');
+    if (!thumbList) return;
+    let tStartX = 0, tStartY = 0, tScrollY = 0;
+    thumbList.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      tStartX = e.touches[0].clientX;
+      tStartY = e.touches[0].clientY;
+      tScrollY = window.scrollY;
+    }, { passive: true });
+    thumbList.addEventListener('touchmove', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      const dx = Math.abs(e.touches[0].clientX - tStartX);
+      const dy = e.touches[0].clientY - tStartY;
+      if (Math.abs(dy) > dx) {
+        window.scrollTo({ top: tScrollY - dy, behavior: 'instant' });
+      }
+    }, { passive: true });
+  })();
   
 </script>
 
