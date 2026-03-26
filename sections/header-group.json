@@ -18,7 +18,10 @@
           "type": "announcement",
           "settings": {
             "text": "Sign up for our newsletter to get offers and updates first.",
-            "link": ""
+            "link": "",
+            "background_color": "",
+            "text_color": "",
+            "font_size": 14
           }
         }
       },
@@ -38,14 +41,18 @@
     "header": {
       "type": "header-coca",
       "settings": {
-
+        "logo_width": 120,
+        "logo_height": 40,
+        "logo_width_mobile": 100,
+        "logo_height_mobile": 30,
         "menu": "main-menu",
         "search_placeholder": "Search by keyword",
+        "search_fields": "title,product_type,vendor,tag,variants.title",
         "member_register_text": "Join newsletter",
         "member_register_link": "",
         "login_text": "Login",
-        "account_text": "Orders",
-        "wishlist_text": "Wishlist",
+        "account_text": "我的頁面",
+        "wishlist_text": "收藏清單",
         "store_list_text": "Store list",
         "store_list_link": "",
         "color_scheme": "scheme-1"

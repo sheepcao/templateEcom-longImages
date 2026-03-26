@@ -169,11 +169,13 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-behavior: smooth;
   scrollbar-width: none;
   -ms-overflow-style: none;
   padding-bottom: 4px;
-  touch-action: pan-x;
+  /* Allow normal page vertical scroll when swiping on thumbnails */
+  touch-action: auto;
 }
 
 .coca-product__thumbnail-list::-webkit-scrollbar {

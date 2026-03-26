@@ -156,6 +156,9 @@
     const autoplaySec = Number(root.getAttribute('data-autoplay-speed') || 5);
     const autoplayMs = Math.max(1, autoplaySec) * 1000;
     let autoplayTimer = null;
+    let autoplayRestartPending = false;
+    let isSettlingScroll = false;
+    let scrollSettleTimer = null;
 
     const getSlideWidth = () => track.getBoundingClientRect().width;
 
@@ -167,6 +170,7 @@
 
     const scrollToIndex = (index, smooth = true) => {
       const w = getSlideWidth();
+      isSettlingScroll = true;
       track.scrollTo({ left: w * index, behavior: smooth ? 'smooth' : 'auto' });
       setActiveDot(index);
     };
@@ -195,6 +199,21 @@
       autoplayTimer = setInterval(goToNext, autoplayMs);
     };
 
+    const cancelSmoothScroll = () => {
+      // Cancels in-progress native smooth scrolling by issuing an instant scroll.
+      try {
+        track.scrollTo({ left: track.scrollLeft, behavior: 'auto' });
+      } catch (e) {}
+    };
+
+    const requestAutoplayRestart = () => {
+      autoplayRestartPending = true;
+      if (!isDown && !isSettlingScroll) {
+        autoplayRestartPending = false;
+        startAutoplay();
+      }
+    };
+
     // arrows
     btnPrev && btnPrev.addEventListener('click', () => {
       const i = getCurrentIndex();
@@ -217,76 +236,187 @@
       });
     });
 
-    // grab-to-drag
+    // grab-to-drag (pointer events for better mobile behavior)
     let isDown = false;
+    let pointerId = null;
     let startX = 0;
     let startY = 0;
     let startScrollLeft = 0;
-    let startScrollTop = 0;
     let moved = 0;
+    let lastDeltaX = 0;
+    let lastClientX = 0;
     let isHorizontal = false;
 
-    const onDown = (e) => {
+    const setSnap = (enabled) => {
+      track.style.scrollSnapType = enabled ? 'x mandatory' : 'none';
+    };
+
+    const endDrag = () => {
+      if (!isDown) return;
+      isDown = false;
+      pointerId = null;
+      track.classList.remove('is-dragging');
+      setSnap(true);
+
+      if (isHorizontal) {
+        const i = getCurrentIndex();
+        const threshold = 30;
+        if (moved < threshold) {
+          scrollToIndex(i);
+        } else {
+          const isPrev = lastDeltaX > 0;
+          const target = isPrev
+            ? (i === 0 ? slides.length - 1 : i - 1)
+            : (i >= slides.length - 1 ? 0 : i + 1);
+          scrollToIndex(target);
+        }
+      }
+      requestAutoplayRestart();
+    };
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
       isDown = true;
+      pointerId = e.pointerId;
       moved = 0;
       isHorizontal = false;
       stopAutoplay();
+      cancelSmoothScroll();
       track.classList.add('is-dragging');
-      startX = (e.pageX || (e.touches && e.touches[0].pageX) || 0);
-      startY = (e.pageY || (e.touches && e.touches[0].pageY) || 0);
+      setSnap(false);
+      startX = e.clientX || 0;
+      startY = e.clientY || 0;
       startScrollLeft = track.scrollLeft;
-      startScrollTop = track.scrollTop;
+      lastDeltaX = 0;
+      lastClientX = startX;
+
+      if (typeof track.setPointerCapture === 'function') {
+        try { track.setPointerCapture(pointerId); } catch (err) {}
+      }
     };
 
-    const onMove = (e) => {
-      if (!isDown) return;
-      const x = (e.pageX || (e.touches && e.touches[0].pageX) || 0);
-      const y = (e.pageY || (e.touches && e.touches[0].pageY) || 0);
+    const onPointerMove = (e) => {
+      if (!isDown || e.pointerId !== pointerId) return;
+      const x = e.clientX || 0;
+      const y = e.clientY || 0;
       const deltaX = x - startX;
       const deltaY = y - startY;
-      
-      if (!isHorizontal && Math.abs(deltaX) < Math.abs(deltaY) && Math.abs(deltaY) > 10) {
+
+      // If the user is clearly scrolling vertically, stop dragging and let the page scroll.
+      if (!isHorizontal && Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+        endDrag();
         return;
       }
-      
+
       isHorizontal = true;
       moved = Math.max(moved, Math.abs(deltaX));
+      lastDeltaX = deltaX;
+      lastClientX = x;
       track.scrollLeft = startScrollLeft - deltaX;
       e.preventDefault();
     };
 
-    const onUp = () => {
-      if (!isDown) return;
-      isDown = false;
-      track.classList.remove('is-dragging');
+    const onPointerUp = (e) => {
+      if (!isDown || e.pointerId !== pointerId) return;
+      // Some browsers won't fire pointermove at the edges; compute delta from pointerup.
+      const upX = typeof e.clientX === 'number' ? e.clientX : lastClientX;
+      const deltaX = (upX || 0) - startX;
+      moved = Math.max(moved, Math.abs(deltaX));
+      lastDeltaX = deltaX;
+      endDrag();
+    };
 
-      if (isHorizontal) {
-        const i = getCurrentIndex();
-        scrollToIndex(i);
-      }
-      startAutoplay();
+    const onPointerCancel = (e) => {
+      if (!isDown || e.pointerId !== pointerId) return;
+      endDrag();
     };
 
     // prevent click if dragged
-    track.addEventListener('click', (e) => {
-      if (moved > 6) {
-        e.preventDefault();
-        e.stopPropagation();
+    track.addEventListener(
+      'click',
+      (e) => {
+        if (moved > 6) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    // Use capture phase to avoid inner <a> elements stealing the gesture on mobile.
+    track.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointermove', onPointerMove, { passive: false });
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerCancel, true);
+    track.addEventListener('lostpointercapture', endDrag);
+
+    // Fallback for browsers with flaky PointerEvent + overflow scrolling.
+    const onTouchStart = (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      isDown = true;
+      pointerId = 'touch';
+      moved = 0;
+      isHorizontal = false;
+      stopAutoplay();
+      cancelSmoothScroll();
+      track.classList.add('is-dragging');
+      setSnap(false);
+      startX = e.touches[0].clientX || 0;
+      startY = e.touches[0].clientY || 0;
+      startScrollLeft = track.scrollLeft;
+      lastDeltaX = 0;
+      lastClientX = startX;
+    };
+
+    const onTouchMove = (e) => {
+      if (!isDown || pointerId !== 'touch') return;
+      const touch = e.touches && e.touches[0];
+      if (!touch) return;
+      const deltaX = (touch.clientX || 0) - startX;
+      const deltaY = (touch.clientY || 0) - startY;
+      if (!isHorizontal && Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+        endDrag();
+        return;
       }
-    }, true);
+      isHorizontal = true;
+      moved = Math.max(moved, Math.abs(deltaX));
+      lastDeltaX = deltaX;
+      lastClientX = touch.clientX || lastClientX;
+      track.scrollLeft = startScrollLeft - deltaX;
+      e.preventDefault();
+    };
 
-    track.addEventListener('mousedown', onDown);
-    window.addEventListener('mousemove', onMove, { passive: false });
-    window.addEventListener('mouseup', onUp);
+    const onTouchEnd = (e) => {
+      if (!isDown || pointerId !== 'touch') return;
+      const changed = e && e.changedTouches && e.changedTouches[0];
+      const upX = changed ? changed.clientX : lastClientX;
+      const deltaX = (upX || 0) - startX;
+      moved = Math.max(moved, Math.abs(deltaX));
+      lastDeltaX = deltaX;
+      endDrag();
+    };
 
-    track.addEventListener('touchstart', onDown, { passive: true });
-    track.addEventListener('touchmove', onMove, { passive: false });
-    track.addEventListener('touchend', onUp);
+    track.addEventListener('touchstart', onTouchStart, { passive: true });
+    track.addEventListener('touchmove', onTouchMove, { passive: false });
+    track.addEventListener('touchend', onTouchEnd);
+    track.addEventListener('touchcancel', onTouchEnd);
 
     // update dot on scroll end-ish
     let t;
     track.addEventListener('scroll', () => {
       clearTimeout(t);
+      isSettlingScroll = true;
+      clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = setTimeout(() => {
+        isSettlingScroll = false;
+        setActiveDot(getCurrentIndex());
+        if (autoplayRestartPending && !isDown) {
+          autoplayRestartPending = false;
+          startAutoplay();
+        }
+      }, 120);
+
       t = setTimeout(() => setActiveDot(getCurrentIndex()), 80);
     });
 

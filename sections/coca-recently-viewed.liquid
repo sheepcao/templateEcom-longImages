@@ -1,0 +1,127 @@
+{{ 'collection-coca.css' | asset_url | stylesheet_tag }}
+{{ 'card-product-coca.css' | asset_url | stylesheet_tag }}
+{{ 'product-coca.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign history_limit = section.settings.products_to_show | default: 6
+-%}
+
+{%- style -%}
+  .coca-recently-viewed--{{ section.id }} {
+    display: block;
+    max-width: var(--page-width);
+    margin: 80px auto;
+    padding: 0 15px;
+    box-sizing: border-box;
+  }
+  @media screen and (min-width: 750px) {
+    .coca-recently-viewed--{{ section.id }} {
+      padding-left: 5rem;
+      padding-right: 5rem;
+    } 
+  }
+{%- endstyle -%}
+
+<section
+  class="coca-related coca-recently-viewed coca-recently-viewed--{{ section.id }}"
+  data-coca-recently-viewed
+  data-limit="{{ history_limit }}"
+  data-current-handle="{{ product.handle }}"
+>
+  <h2 class="coca-related__title">
+    {{ section.settings.heading | default: 'Recently viewed' | escape }}
+  </h2>
+  <div class="coca-related__grid" data-coca-recently-viewed-grid>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const root = document.querySelector('[data-coca-recently-viewed]');
+    if (!root) return;
+    const grid = root.querySelector('[data-coca-recently-viewed-grid]');
+    if (!grid) return;
+
+    const limit = Number(root.getAttribute('data-limit') || 6) || 6;
+    const currentHandle = String(root.getAttribute('data-current-handle') || '').trim();
+
+    let handles = [];
+    try {
+      const raw = window.localStorage.getItem('coca_recently_viewed_handles');
+      const parsed = raw ? JSON.parse(raw) : [];
+      handles = Array.isArray(parsed) ? parsed.map((v) => String(v || '').trim()).filter(Boolean) : [];
+    } catch (e) {
+      handles = [];
+    }
+
+    handles = handles.filter((h) => h && h !== currentHandle);
+    const unique = [];
+    const seen = new Set();
+    for (const h of handles) {
+      if (seen.has(h)) continue;
+      seen.add(h);
+      unique.push(h);
+      if (unique.length >= limit) break;
+    }
+
+    if (!unique.length) {
+      root.style.display = 'none';
+      return;
+    }
+
+    const fetchCard = async (handle) => {
+      const url = `/products/${encodeURIComponent(handle)}?view=coca-pin-card`;
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) return '';
+      return await res.text();
+    };
+
+    (async function () {
+      for (const handle of unique) {
+        try {
+          const html = await fetchCard(handle);
+          if (!html) continue;
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const card = doc.querySelector('.coca-product-item') || doc.body.firstElementChild;
+          if (!card) continue;
+          const imported = document.importNode(card, true);
+          grid.appendChild(imported);
+        } catch (e) {
+          // ignore
+        }
+      }
+      if (!grid.children.length) root.style.display = 'none';
+    })();
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Coca Recently Viewed",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Recently viewed"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "default": 6,
+      "label": "Products to show"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Coca Recently Viewed"
+    }
+  ]
+}
+{% endschema %}
+

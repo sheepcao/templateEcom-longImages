@@ -229,7 +229,7 @@
       {%- endif -%}
     {%- endcapture -%}
 
-    {%- assign color_filter = blank -%}
+    {% comment %} {%- assign color_filter = blank -%}
     {%- assign size_filter = blank -%}
     {%- assign price_range_filter = blank -%}
     {%- assign price_list_filter = blank -%}
@@ -264,7 +264,7 @@
           {%- assign color_filter = filter -%}
         {%- endif -%}
 
-        {%- assign is_size_filter_candidate = false -%}
+        {% comment %} {%- assign is_size_filter_candidate = false -%}
         {%- if filter_label_downcase contains 'size' or filter_param_downcase contains 'size' -%}
           {%- assign is_size_filter_candidate = true -%}
         {%- elsif filter.label contains '尺码'
@@ -276,14 +276,14 @@
         {%- endif -%}
         {%- if size_filter == blank and is_size_filter_candidate -%}
           {%- assign size_filter = filter -%}
-        {%- endif -%}
+        {%- endif -%} {% endcomment %}
       {%- endif -%}
-    {%- endfor -%}   
+    {%- endfor -%}    {% endcomment %}
 
-    {%- assign has_size_filter_options = false -%}
+    {% comment %} {%- assign has_size_filter_options = false -%}
     {%- if size_filter != blank and size_filter.values.size > 0 -%}
       {%- assign has_size_filter_options = true -%}
-    {%- endif -%}
+    {%- endif -%} {% endcomment %}
 
     <!-- Mobile Filter Bar -->
     <div class="coca-mobile-filter-bar">
@@ -300,9 +300,9 @@
         {%- if section.settings.show_price_filter -%}
           <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('price')">PRICE</button>
         {%- endif -%}
-        {%- if section.settings.show_size_filter and has_size_filter_options -%}
+        {% comment %} {%- if section.settings.show_size_filter and has_size_filter_options -%}
           <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('size')">SIZE</button>
-        {%- endif -%}
+        {%- endif -%} {% endcomment %}
       </div>
     </div>
 
@@ -394,7 +394,7 @@
                 {%- assign group_hex = group_parts[1] -%}
                 {%- assign group_sub_colors = group_parts[2] | split: ',' -%}
                 {%- assign group_active = false -%}
-                {%- assign group_target_url = '' -%}
+                {% comment %} {%- assign group_target_url = '' -%}
                 {%- if color_filter != blank -%}
                   {%- for fv in color_filter.values -%}
                     {%- assign fv_is_in_group = false -%}
@@ -414,14 +414,15 @@
                       {%- break -%}
                     {%- endif -%}
                   {%- endfor -%}
-                {%- endif -%}
+                {%- endif -%} {% endcomment %}
                 <label class="coca-filter__color-item">
                   <input
                     type="checkbox"
                     {% if group_active %}checked{% endif %}
-                    data-color-param="{{ color_filter.param_name | default: 'filter.v.option.顏色' }}"
+                    {% comment %} data-color-param="{{ color_filter.param_name | default: 'filter.v.option.顏色' }}" {% endcomment %}
                     data-color-value="{{ group_name }}"
-                    onchange="cocaApplyColor(this, window.location.href, '{{ color_filter.param_name | default: 'filter.v.option.顏色' }}', '{{ group_name }}')"
+                    data-color-subcolors="{{ group_sub_colors | join: ',' | escape }}"
+                    onchange="cocaApplyColorSearch(this)"
                   >
                   <span class="coca-filter__color-swatch" style="background: {{ group_hex }};"></span>
                   <span>{{ group_name }}</span>
@@ -432,7 +433,7 @@
         {%- endif -%}
 
         <!-- Size Filter -->
-        {%- if section.settings.show_size_filter and has_size_filter_options -%}
+        {% comment %} {%- if section.settings.show_size_filter and has_size_filter_options -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
               <span class="coca-filter__title">SIZE</span>
@@ -457,19 +458,66 @@
               {%- endfor -%}
             </div>
           </div>
-        {%- endif -%}
+        {%- endif -%} {% endcomment %}
       </aside>
 
       <!-- Product Grid -->
-      <div class="coca-collection__products">
+            <div class="coca-collection__products">
         {%- paginate collection.products by section.settings.products_per_page -%}
           {%- if collection.products.size == 0 -%}
             <div class="coca-collection__empty">
               <p>{{ 'sections.collection_template.empty' | t }}</p>
             </div>
           {%- else -%}
+            {%- liquid
+              assign pins_raw = ''
+              assign qs = request.query_string | default: ''
+              if qs == blank
+                assign page_url = content_for_header | split: '"pageurl":"' | last | split: '"' | first
+                assign page_url = page_url | replace: '\\u0026', '&' | replace: '\\/', '/'
+                if page_url contains '?'
+                  assign qs = page_url | split: '?' | last
+                endif
+              endif
+              if qs != blank
+                assign qs = qs | replace: '\u0026', '&' 
+                if qs contains 'pins='
+                  assign pins_raw = qs | split: 'pins=' | last
+                  assign pins_raw = pins_raw | split: '&' | first
+                  assign pins_raw = pins_raw | split: '\u0026' | first
+                endif
+              endif
+
+              assign pins_raw = pins_raw | replace: '\u002C', ','
+              assign pins_raw = pins_raw | replace: '%2C', ',' | replace: '%2c', ',' | replace: '+', ' '
+
+              assign pinned_handles = pins_raw | split: ',' | uniq
+              assign pinned_handles_clean = ''
+              for h in pinned_handles
+                assign h2 = h | strip | downcase
+                if h2 != blank
+                  assign pinned_handles_clean = pinned_handles_clean | append: ',' | append: h2
+                endif
+              endfor
+            -%}
+
             <div class="coca-product-grid">
+              {%- if paginate.current_page == 1 and pins_raw != blank and pinned_handles != blank and pinned_handles.size > 0 -%}
+                {%- for handle in pinned_handles limit: 12 -%}
+                  {%- assign handle_clean = handle | strip | downcase -%}
+                  {%- if handle_clean == blank -%}{%- continue -%}{%- endif -%}
+                  {%- assign pinned_product = all_products[handle_clean] -%}
+                  {%- if pinned_product == blank -%}{%- continue -%}{%- endif -%}
+                  <div class="coca-product-item">
+                    {%- render 'card-product-coca', product: pinned_product, show_color_dots: false -%}
+                  </div>
+                {%- endfor -%}
+              {%- endif -%}
               {%- for product in collection.products -%}
+                {%- assign handle_key = product.handle | strip | downcase -%}
+                {%- if paginate.current_page == 1 and pinned_handles_clean contains handle_key -%}
+                  {%- continue -%}
+                {%- endif -%}
                 <div class="coca-product-item">
                   {%- render 'card-product-coca', product: product, show_color_dots: false -%}
                 </div>
@@ -589,7 +637,7 @@
   }
 
   function cocaApplyPriceRange(input, baseUrl, minParam, maxParam, minValue, maxValue) {
-    const url = new URL(baseUrl || window.location.pathname, window.location.origin);
+    const url = new URL(baseUrl || window.location.href, window.location.origin);
     url.searchParams.delete(minParam);
     url.searchParams.delete(maxParam);
 
@@ -614,18 +662,17 @@
   }
 
   function cocaSyncColorCheckedFromUrl() {
-    const params = new URLSearchParams(window.location.search);
     document.querySelectorAll('.coca-filter__color-list input[type="checkbox"]').forEach((input) => {
-      const param = input.dataset.colorParam;
-      const value = input.dataset.colorValue;
-      if (!param || !value) return;
-      const activeValues = params.getAll(param).map((v) => v.toLowerCase());
-      input.checked = activeValues.includes(value.toLowerCase());
+      // Color filter now redirects to /search and no longer represents active collection facets.
+      // Always reset checked state to avoid bfcache/history restoring stale UI state.
+      input.checked = false;
     });
   }
 
   function cocaApplyColor(input, baseUrl, param, value) {
-    const url = new URL(baseUrl || window.location.pathname, window.location.origin);
+    const url = new URL(baseUrl || window.location.href, window.location.origin);
+    url.searchParams.delete('_fd');
+    url.searchParams.delete('pb');
     url.searchParams.delete(param);
     
     if (input.checked) {
@@ -634,6 +681,25 @@
     
     const query = url.searchParams.toString();
     window.location.href = url.pathname + (query ? `?${query}` : '');
+  }
+
+  function cocaBuildSearchUrl(query) {
+    const url = new URL('/search', window.location.origin);
+    url.searchParams.set('type', 'product');
+    url.searchParams.set('options[prefix]', 'last');
+    url.searchParams.set('q', query || '');
+    return url.pathname + (url.search ? url.search : '');
+  }
+
+  function cocaApplyColorSearch(input) {
+    const raw = (input && input.dataset && input.dataset.colorSubcolors) ? input.dataset.colorSubcolors : '';
+    const subColors = raw
+      .split(',')
+      .map((s) => (s || '').trim())
+      .filter(Boolean);
+
+    const query = subColors.length ? subColors.join(' OR ') : ((input.dataset && input.dataset.colorValue) || '');
+    window.location.href = cocaBuildSearchUrl(query);
   }
 
   function buildSortUrl(value) {
@@ -661,6 +727,9 @@
       if (targetUrl) {
         input.dataset.mobileTargetUrl = targetUrl;
       }
+      if (input.dataset.categoryUrl && !input.dataset.mobileTargetUrl) {
+        input.dataset.mobileTargetUrl = input.dataset.categoryUrl;
+      }
       input.removeAttribute('onchange');
 
       input.addEventListener('change', () => {
@@ -669,27 +738,47 @@
           return;
         }
 
+        if (type === 'category') {
+          mobileFilterState.pendingUrl = input.dataset.categoryUrl || input.dataset.mobileTargetUrl || '';
+          return;
+        }
+
         if (type === 'price' && input.type === 'checkbox') {
           body.querySelectorAll('input[type="checkbox"]').forEach((other) => {
             if (other !== input) other.checked = false;
           });
 
-          const minParam = input.dataset.cocaPriceMinParam || '';
-          const maxParam = input.dataset.cocaPriceMaxParam || '';
-          const minValue = input.dataset.cocaPriceMin || '';
-          const maxValue = input.dataset.cocaPriceMax || '';
+          const minParam = 'filter.v.price.gte';
+          const maxParam = 'filter.v.price.lte';
+          const minValue = input.dataset.priceMin || '';
+          const maxValue = input.dataset.priceMax || '';
 
           const url = new URL(window.location.href);
-          if (minParam) url.searchParams.delete(minParam);
-          if (maxParam) url.searchParams.delete(maxParam);
+          url.searchParams.delete(minParam);
+          url.searchParams.delete(maxParam);
 
           if (input.checked) {
-            if (minParam && minValue !== '') url.searchParams.set(minParam, minValue);
-            if (maxParam && maxValue !== '') url.searchParams.set(maxParam, maxValue);
+            if (minValue !== '') url.searchParams.set(minParam, minValue);
+            if (maxValue !== '') url.searchParams.set(maxParam, maxValue);
           }
 
           const query = url.searchParams.toString();
           mobileFilterState.pendingUrl = url.pathname + (query ? `?${query}` : '');
+          return;
+        }
+
+        if (type === 'color' && input.type === 'checkbox') {
+          body.querySelectorAll('input[type="checkbox"]').forEach((other) => {
+            if (other !== input) other.checked = false;
+          });
+
+          const raw = input.dataset.colorSubcolors || '';
+          const subColors = raw
+            .split(',')
+            .map((s) => (s || '').trim())
+            .filter(Boolean);
+          const query = subColors.length ? subColors.join(' OR ') : (input.dataset.colorValue || '');
+          mobileFilterState.pendingUrl = cocaBuildSearchUrl(query);
           return;
         }
 
@@ -807,9 +896,28 @@
     );
   }
 
-  cocaSyncCategoryCheckedFromUrl();
-  cocaSyncPriceCheckedFromUrl();
-  cocaSyncColorCheckedFromUrl();
+  function cocaSyncAllFiltersFromUrl() {
+    cocaSyncCategoryCheckedFromUrl();
+    cocaSyncPriceCheckedFromUrl();
+    cocaSyncColorCheckedFromUrl();
+  }
+
+  cocaSyncAllFiltersFromUrl();
+  // When navigating back from /search, browsers may restore DOM from bfcache
+  // without re-running scripts; resync UI state on pageshow.
+  window.addEventListener('pageshow', (event) => {
+    cocaSyncAllFiltersFromUrl();
+
+    // `pageshow` also fires on first load; only re-run on bfcache back/forward restores.
+    const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation') || [])[0];
+  });
+
+  // Prevent "checked" flash on back navigation by clearing state before bfcache snapshot.
+  window.addEventListener('pagehide', () => {
+    document.querySelectorAll('.coca-filter__color-list input[type="checkbox"]').forEach((input) => {
+      input.checked = false;
+    });
+  });
 </script>
 
 {% schema %}

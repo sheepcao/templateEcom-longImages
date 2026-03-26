@@ -18,6 +18,10 @@
 
 {%- liquid
   assign product_ref = product | default: card_product | default: product_card_product
+  assign wrapper_flag = wrapper
+  if wrapper_flag == blank
+    assign wrapper_flag = true
+  endif
   assign quick_add_mode = quick_add | default: 'none'
   assign show_color_dots_flag = true
   if show_color_dots == false
@@ -36,7 +40,9 @@
     assign is_ranking_flag = true
   endif
 -%}
-  <div class="coca-product-item">
+  {%- if wrapper_flag -%}
+    <div class="coca-product-item">
+  {%- endif -%}
   {%- if product_ref != blank -%}
     {%- assign show_new_badge = false -%}
     {%- for tag in product_ref.tags -%}
@@ -274,4 +280,6 @@
     </div>
   </div>
 {%- endif -%}
-</div>
+{%- if wrapper_flag -%}
+  </div>
+{%- endif -%}

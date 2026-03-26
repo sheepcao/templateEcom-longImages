@@ -17,6 +17,7 @@
 
 .pagination__list > li {
   flex: 0 0 auto;
+  font-weight: 600;
 }
 
 .pagination__item {
@@ -42,7 +43,6 @@
 .pagination__item--current,
 .pagination__item.is-current {
   color: #111;
-  font-weight: 500;
   position: relative;
 }
 

@@ -504,14 +504,14 @@
         </div>
 
         <!-- Share -->
-        <div class="coca-product__share">
+        {% comment %} <div class="coca-product__share">
           {%- render 'coca-share-buttons',
             share_url: product.url,
             share_title: product.title,
             show_label: false,
             button_class: 'coca-product__share-btn'
           -%}
-        </div>
+        </div> {% endcomment %}
 
         <!-- Judge.me Full Review Widget -->
         <div class="coca-product__reviews">
@@ -777,6 +777,11 @@
     e.preventDefault();
     const formData = new FormData(this);
     const cartDrawer = document.querySelector('cart-drawer');
+    const config = typeof fetchConfig === 'function' ? fetchConfig('javascript') : { method: 'POST', headers: {} };
+    config.headers = config.headers || {};
+    config.headers['X-Requested-With'] = 'XMLHttpRequest';
+    // Let the browser set the correct multipart boundary.
+    delete config.headers['Content-Type'];
 
     if (cartDrawer && typeof cartDrawer.getSectionsToRender === 'function') {
       formData.append(
@@ -784,13 +789,14 @@
         cartDrawer.getSectionsToRender().map((section) => section.id)
       );
       formData.append('sections_url', window.location.pathname);
+      if (typeof cartDrawer.setActiveElement === 'function') {
+        cartDrawer.setActiveElement(document.activeElement);
+      }
     }
 
-    fetch('/cart/add.js', {
-      method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
-      body: formData
-    })
+    config.body = formData;
+
+    fetch('/cart/add.js', config)
       .then(r => r.json())
       .then((response) => {
         if (response.status) {
@@ -798,6 +804,9 @@
         }
 
         if (cartDrawer && typeof cartDrawer.renderContents === 'function') {
+          // When cart is empty, drawer uses .is-empty to switch focus trap target.
+          // Remove it so the drawer shows the updated sections after first add.
+          cartDrawer.classList.contains('is-empty') && cartDrawer.classList.remove('is-empty');
           cartDrawer.renderContents(response);
           if (window.innerWidth < 990) {
             cartDrawer.open(document.querySelector('.coca-icon-btn--cart') || document.activeElement);
@@ -846,6 +855,23 @@
         window.scrollTo({ top: tScrollY - dy, behavior: 'instant' });
       }
     }, { passive: true });
+  })();
+
+  // ========== Recently Viewed ==========
+  (function cocaTrackRecentlyViewed() {
+    try {
+      const handle = {{ product.handle | json }};
+      if (!handle) return;
+      const key = 'coca_recently_viewed_handles';
+      const maxItems = 20;
+      const raw = window.localStorage.getItem(key);
+      const list = raw ? JSON.parse(raw) : [];
+      const normalized = Array.isArray(list) ? list.map((v) => String(v || '').trim()).filter(Boolean) : [];
+      const next = [handle, ...normalized.filter((h) => h !== handle)].slice(0, maxItems);
+      window.localStorage.setItem(key, JSON.stringify(next));
+    } catch (e) {
+      // ignore
+    }
   })();
   
 </script>
@@ -1050,7 +1076,7 @@
       "step": 4,
       "unit": "px",
       "label": "Padding bottom",
-      "default": 60
+      "default": 20
     }
   ],
   "blocks": [

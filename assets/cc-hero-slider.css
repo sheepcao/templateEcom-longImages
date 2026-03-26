@@ -21,9 +21,13 @@
   scrollbar-width: none;
   cursor: grab;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
 }
 .cc-hero__track::-webkit-scrollbar { display: none; }
 .cc-hero__track.is-dragging { cursor: grabbing; }
+.cc-hero__track.is-dragging .cc-hero__link { pointer-events: none; }
 
 .cc-hero__slide {
   flex: 0 0 100%;
