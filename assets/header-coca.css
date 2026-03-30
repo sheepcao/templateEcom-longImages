@@ -36,6 +36,31 @@
   text-align: center;
   padding: 1rem 0;
   margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.announcement-bar__message {
+  width: 100%;
+}
+
+.announcement-bar-section .announcement-bar__message span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: marquee-left 15s linear infinite;
+}
+
+.announcement-bar-section .announcement-bar__message:hover span {
+  animation-play-state: paused;
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
 }
 
 .announcement-bar-section .announcement-bar__message,
@@ -73,6 +98,7 @@
   color: #000;
   text-decoration: none;
   font-family: serif;
+  display: flex;
 }
 
 .coca-logo:hover {
@@ -495,6 +521,7 @@
   align-items: center;
   justify-content: space-between;
   position: relative;
+  overflow: hidden;
 }
 
 .coca-mobile-menu-btn {
@@ -523,6 +550,7 @@
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
+  display: flex;
 }
 
 .coca-mobile-icons {

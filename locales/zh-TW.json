@@ -215,7 +215,7 @@
         "other": "{{ count }} 項產品"
       },
       "reset": "重設",
-      "sort_button": "排序",
+      "sort_button": "排序依據",
       "sort_by_label": "排序依據：",
       "to": "至",
       "clear_filter": "移除篩選條件",

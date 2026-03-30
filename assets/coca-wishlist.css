@@ -17,10 +17,11 @@
   line-height: 1.2;
   font-weight: 400;
   letter-spacing: 0.06em;
+  margin-bottom: 13px;
 }
 
 .coca-wishlist-page__meta {
-  margin: 10px 0 28px;
+  margin: 13px 0;
   font-size: 13px;
   color: #666;
 }
@@ -32,14 +33,20 @@
 }
 
 .coca-wishlist-page__empty {
-  padding: 24px 0;
   text-align: left;
+  margin-top: 24px;
 }
 
 .coca-wishlist-page__empty p {
   margin: 0 0 14px;
   color: #555;
   font-size: 14px;
+}
+
+.coca-wishlist-page__cta-container {
+  margin: 24px 0;
+  width: 100%;
+  text-align: center;
 }
 
 .coca-wishlist-page__cta {

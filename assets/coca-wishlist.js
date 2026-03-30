@@ -96,8 +96,9 @@
     var countEl = page.querySelector('[data-wishlist-count]');
     if (!grid || !empty) return;
 
+    if (countEl) countEl.textContent = '0';
+
     var handles = readWishlist();
-    if (countEl) countEl.textContent = String(handles.length);
 
     if (!handles.length) {
       grid.innerHTML = '';
@@ -122,6 +123,8 @@
       empty.hidden = false;
       return;
     }
+
+    if (countEl) countEl.textContent = String(handles.length);
 
     grid.innerHTML = validParts.join('');
     refreshButtons(page);

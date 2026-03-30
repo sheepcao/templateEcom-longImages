@@ -24,6 +24,11 @@
     {%- endif -%}
     <h1 class="coca-collection__title">{{ section_title | escape }}</h1>
 
+    {%- assign label_filter_sort = section.settings.filter_label_sort | default: '排序方式' -%}
+    {%- assign label_filter_category = section.settings.filter_label_category | default: '類型' -%}
+    {%- assign label_filter_color = section.settings.filter_label_color | default: '顏色' -%}
+    {%- assign label_filter_price = section.settings.filter_label_price | default: '價格' -%}
+
     {%- assign current_collection_handle = collection.handle -%}
     {%- assign current_collection_url = collection.url -%}
     {%- assign current_request_path = request.path | split: '?' | first | split: '#' | first -%}
@@ -288,17 +293,17 @@
     <!-- Mobile Filter Bar -->
     <div class="coca-mobile-filter-bar">
       <div class="coca-mobile-filter__list">
-        <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('sort')">SORT</button>
+        <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('sort')">{{ label_filter_sort | escape }}</button>
         {%- if section.settings.show_category_filter and category_items_count > 1 -%}
           <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('category')">
-            CATEGORIES
+            {{ label_filter_category | escape }}
           </button>
         {%- endif -%}
         {%- if section.settings.show_color_filter -%}
-          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('color')">COLOR</button>
+          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('color')">{{ label_filter_color | escape }}</button>
         {%- endif -%}
         {%- if section.settings.show_price_filter -%}
-          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('price')">PRICE</button>
+          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('price')">{{ label_filter_price | escape }}</button>
         {%- endif -%}
         {% comment %} {%- if section.settings.show_size_filter and has_size_filter_options -%}
           <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('size')">SIZE</button>
@@ -312,7 +317,7 @@
         <!-- Sort Filter -->
         <div class="coca-filter__section">
           <div class="coca-filter__header" onclick="toggleFilter(this)">
-            <span class="coca-filter__title coca-filter__title--sort">SORT</span>
+            <span class="coca-filter__title coca-filter__title--sort">{{ label_filter_sort | escape }}</span>
             <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
           </div>
           <div class="coca-filter__options">
@@ -337,7 +342,7 @@
         {%- if section.settings.show_category_filter and category_items_count > 1 -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">CATEGORIES</span>
+              <span class="coca-filter__title">{{ label_filter_category | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__category-list">
@@ -350,7 +355,7 @@
         {%- if section.settings.show_price_filter -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">PRICE</span>
+              <span class="coca-filter__title">{{ label_filter_price | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__options coca-filter__price-list">
@@ -380,7 +385,7 @@
         {%- if section.settings.show_color_filter -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">COLOR</span>
+              <span class="coca-filter__title">{{ label_filter_color | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__color-list">
@@ -688,6 +693,7 @@
     url.searchParams.set('type', 'product');
     url.searchParams.set('options[prefix]', 'last');
     url.searchParams.set('q', query || '');
+    url.searchParams.set('from_collection', '1');
     return url.pathname + (url.search ? url.search : '');
   }
 
@@ -820,10 +826,10 @@
     const body = document.getElementById('mobile-filter-body');
 
     const titles = {
-      sort: 'SORT',
-      category: 'CATEGORIES',
-      price: 'PRICE',
-      color: 'COLOR',
+      sort: {{ label_filter_sort | json }},
+      category: {{ label_filter_category | json }},
+      price: {{ label_filter_price | json }},
+      color: {{ label_filter_color | json }},
       size: 'SIZE',
     };
 
@@ -947,6 +953,34 @@
       "label": "Show category filter"
     },
     {
+      "type": "header",
+      "content": "Filter button labels"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_sort",
+      "label": "Sort label",
+      "default": "排序方式"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_category",
+      "label": "Category label",
+      "default": "類型"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_color",
+      "label": "Color label",
+      "default": "顏色"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_price",
+      "label": "Price label",
+      "default": "價格"
+    },
+    {
       "type": "link_list",
       "id": "category_menu",
       "label": "Category menu",
@@ -963,7 +997,7 @@
       "id": "color_groups",
       "label": "Color groups",
       "info": "Format: 名称|#hex|子色1,子色2;下一组... Use ; to separate groups, | to separate fields, , to separate sub-colors.",
-      "default": "白色|#f5f5f5|白色,象牙白,米白色;黑色|#222222|黑色,炭黑色;灰色|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色|#8c6aa5|浅紫色,紫色,薰衣草色;黄色|#d5b44a|浅黄色,驼色,黄色,金色;粉色|#d99ab2|浅粉色,粉色,烟粉色;红色|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色|#e8834a|浅橙色,橙色,砖橙色"
+      "default": "白色|#ffffff|白色,象牙白,米白色;黑色|#000000|黑色,炭黑色;灰色|#808080|灰色,麻灰色,煙灰色,淺灰色,銀灰色;棕色|#8B4513|棕色,淺棕色,摩卡色,深棕色,卡其棕色;米色|#F5F5DC|淺米色,米色,深米色,灰米色,燕麥色;綠色|#008000|綠色,卡其綠,淺綠色,薄荷綠,青檸綠,深綠色,橄欖綠;藍色|#0000FF|淺藍色,深藍色,藍色,海軍藍,藏青色;紫色|#800080|淺紫色,紫色,薰衣草色;黃色|#FFFF00|淺黃色,駝色,黃色,金色;粉色|#FFC0CB|淺粉色,粉色,煙粉色;紅色|#FF0000|淺紅色,櫻桃紅,紅色,栗紅色,酒紅色;橙色|#FFA500|淺橙色,橙色,磚橙色"
     },
     {
       "type": "checkbox",

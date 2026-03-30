@@ -14,7 +14,7 @@
       "settings": {
         "color_scheme": "scheme-1",
         "padding_top": 36,
-        "padding_bottom": 36,
+        "padding_bottom": 0,
         "continue_shopping_label": "继续购物",
         "continue_shopping_link": ""
       }
@@ -42,7 +42,7 @@
         "enable_cart_upsell": true,
         "upsell_title": "凑单推荐",
         "upsell_collection": "all",
-        "upsell_products_limit": 4,
+        "upsell_products_limit": 10,
         "padding_top": 20,
         "padding_bottom": 40
       }
@@ -51,7 +51,6 @@
       "type": "coca-recently-viewed",
       "name": "Coca Recently Viewed",
       "settings": {
-        "heading": "Recently viewed",
         "products_to_show": 6
       }
     }

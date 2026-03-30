@@ -193,10 +193,14 @@ class FacetFiltersForm extends HTMLElement {
 
     mobileElementSelectors.forEach((selector) => {
       if (!html.querySelector(selector)) return;
-      document.querySelector(selector).innerHTML = html.querySelector(selector).innerHTML;
+      const target = document.querySelector(selector);
+      if (!target) return;
+      target.innerHTML = html.querySelector(selector).innerHTML;
     });
 
-    document.getElementById('FacetFiltersFormMobile').closest('menu-drawer').bindEvents();
+    const mobileForm = document.getElementById('FacetFiltersFormMobile');
+    const menuDrawer = mobileForm ? mobileForm.closest('menu-drawer') : null;
+    if (menuDrawer && typeof menuDrawer.bindEvents === 'function') menuDrawer.bindEvents();
   }
 
   static renderCounts(source, target) {
@@ -262,12 +266,18 @@ class FacetFiltersForm extends HTMLElement {
   onSubmitHandler(event) {
     event.preventDefault();
     const sortFilterForms = document.querySelectorAll('facet-filters-form form');
+    const closestForm = event.target.closest('form');
+    if (closestForm && closestForm.id === 'FacetFiltersFormFromCollectionMobile') {
+      const searchParams = this.createSearchParams(closestForm);
+      this.onSubmitForm(searchParams, event);
+      return;
+    }
     if (event.srcElement.className == 'mobile-facets__checkbox') {
       const searchParams = this.createSearchParams(event.target.closest('form'));
       this.onSubmitForm(searchParams, event);
     } else {
       const forms = [];
-      const isMobile = event.target.closest('form').id === 'FacetFiltersFormMobile';
+      const isMobile = closestForm && closestForm.id === 'FacetFiltersFormMobile';
 
       sortFilterForms.forEach((form) => {
         if (!isMobile) {

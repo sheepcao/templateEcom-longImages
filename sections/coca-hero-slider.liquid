@@ -246,6 +246,7 @@
     let lastDeltaX = 0;
     let lastClientX = 0;
     let isHorizontal = false;
+    let isVertical = false;
 
     const setSnap = (enabled) => {
       track.style.scrollSnapType = enabled ? 'x mandatory' : 'none';
@@ -258,7 +259,7 @@
       track.classList.remove('is-dragging');
       setSnap(true);
 
-      if (isHorizontal) {
+      if (isHorizontal && !isVertical) {
         const i = getCurrentIndex();
         const threshold = 30;
         if (moved < threshold) {
@@ -271,6 +272,8 @@
           scrollToIndex(target);
         }
       }
+      isHorizontal = false;
+      isVertical = false;
       requestAutoplayRestart();
     };
 
@@ -281,6 +284,7 @@
       pointerId = e.pointerId;
       moved = 0;
       isHorizontal = false;
+      isVertical = false;
       stopAutoplay();
       cancelSmoothScroll();
       track.classList.add('is-dragging');
@@ -302,15 +306,35 @@
       const y = e.clientY || 0;
       const deltaX = x - startX;
       const deltaY = y - startY;
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
 
-      // If the user is clearly scrolling vertically, stop dragging and let the page scroll.
-      if (!isHorizontal && Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+      // Prioritize vertical scrolling: if vertical movement is detected, let page scroll
+      if (!isHorizontal && !isVertical) {
+        // Need significant horizontal movement (2x vertical) to trigger horizontal swipe
+        if (absY > 10 && absY >= absX * 0.8) {
+          isVertical = true;
+          endDrag();
+          return;
+        }
+        // Only trigger horizontal if horizontal is clearly dominant (2x vertical)
+        if (absX > 20 && absX > absY * 2) {
+          isHorizontal = true;
+        }
+      }
+
+      // If already locked to vertical, let page scroll
+      if (isVertical) {
         endDrag();
         return;
       }
 
-      isHorizontal = true;
-      moved = Math.max(moved, Math.abs(deltaX));
+      // If not horizontal yet, don't interfere
+      if (!isHorizontal) {
+        return;
+      }
+
+      moved = Math.max(moved, absX);
       lastDeltaX = deltaX;
       lastClientX = x;
       track.scrollLeft = startScrollLeft - deltaX;
@@ -358,6 +382,7 @@
       pointerId = 'touch';
       moved = 0;
       isHorizontal = false;
+      isVertical = false;
       stopAutoplay();
       cancelSmoothScroll();
       track.classList.add('is-dragging');
@@ -375,12 +400,31 @@
       if (!touch) return;
       const deltaX = (touch.clientX || 0) - startX;
       const deltaY = (touch.clientY || 0) - startY;
-      if (!isHorizontal && Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+
+      // Prioritize vertical scrolling
+      if (!isHorizontal && !isVertical) {
+        if (absY > 10 && absY >= absX * 0.8) {
+          isVertical = true;
+          endDrag();
+          return;
+        }
+        if (absX > 20 && absX > absY * 2) {
+          isHorizontal = true;
+        }
+      }
+
+      if (isVertical) {
         endDrag();
         return;
       }
-      isHorizontal = true;
-      moved = Math.max(moved, Math.abs(deltaX));
+
+      if (!isHorizontal) {
+        return;
+      }
+
+      moved = Math.max(moved, absX);
       lastDeltaX = deltaX;
       lastClientX = touch.clientX || lastClientX;
       track.scrollLeft = startScrollLeft - deltaX;

@@ -76,6 +76,18 @@
       max-width: none;
     }
   }
+
+  .template-search select.facet-filters__sort:focus {
+    outline: none !important;
+    outline-offset: 0 !important;
+  }
+
+  .template-search .mobile-facets__sort .select__select:focus,
+  .template-search .mobile-facets__sort .select__select:focus-visible,
+  .template-search .mobile-facets__sort .select__select.focused {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 </style>
 
 {%- liquid
@@ -84,11 +96,51 @@
   assign search_fields = section.settings.search_fields | default: 'title,product_type,vendor,tag,variants.title' | strip
   assign encoded_search_fields = search_fields | url_encode
   assign search_url = '?q=' | append: terms | append: '&options%5Bprefix%5D=last&options%5Bfields%5D=' | append: encoded_search_fields | append: '&sort_by=' | append: sort_by
+  assign hide_search_header = false
+  assign from_collection_only_sort = true
+
+  comment
+    Some environments don't expose `request.query_parameters` reliably.
+    Use the same fallback as `main-collection-coca.liquid`: if `request.query_string`
+    is blank, extract it from `content_for_header` pageurl.
+  endcomment
+  assign from_collection_param = ''
+  assign qs = request.query_string | default: ''
+  if qs == blank
+    assign page_url = content_for_header | split: '"pageurl":"' | last | split: '"' | first
+    assign page_url = page_url | replace: '\\u0026', '&' | replace: '\\/', '/'
+    if page_url contains '?'
+      assign qs = page_url | split: '?' | last
+    endif
+  endif
+  if qs != blank
+    assign qs = qs | replace: '\u0026', '&'
+    assign qs_pairs = qs | split: '&'
+    for pair in qs_pairs
+      assign kv = pair | split: '='
+      assign key = kv[0] | default: '' | downcase
+      if key == 'from_collection' or key == 'fromcollection' or key == 'from'
+        assign from_collection_param = kv[1] | default: '' | downcase
+      endif
+    endfor
+  endif
+
+  if from_collection_param == '1' or from_collection_param == 'true' or from_collection_param == 'yes' or from_collection_param == 'collection'
+    assign hide_search_header = true
+    assign from_collection_only_sort = true
+  endif
+
+  assign effective_enable_filtering = section.settings.enable_filtering
+  assign effective_enable_sorting = section.settings.enable_sorting
+  if from_collection_only_sort
+    assign effective_enable_filtering = false
+  endif
 -%}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
-    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-top: 0;
+    /* padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px; */
     padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
   }
 
@@ -102,89 +154,101 @@
 
 {% paginate search.results by 24 %}
   <div class="template-search{% unless search.performed and search.results_count > 0 %} template-search--empty{% endunless %} section-{{ section.id }}-padding">
-    <div class="template-search__header page-width{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
-      <h1 class="h2 center">
-        {%- if search.performed -%}
-          {{- 'templates.search.title' | t -}}
-        {%- else -%}
-          {{- 'general.search.search' | t -}}
-        {%- endif -%}
-      </h1>
-      <div class="template-search__search">
-        {%- if settings.predictive_search_enabled -%}
-          <predictive-search data-loading-text="{{ 'accessibility.loading' | t }}">
-        {%- endif -%}
-        <main-search>
-          <form action="{{ routes.search_url }}" method="get" role="search" class="search">
-            <div class="field">
-              <input
-                class="search__input field__input"
-                id="Search-In-Template"
-                type="search"
-                name="q"
-                value="{{ search.terms | escape }}"
-                placeholder="{{ 'general.search.search' | t }}"
-                {%- if settings.predictive_search_enabled -%}
-                  role="combobox"
-                  aria-expanded="false"
-                  aria-owns="predictive-search-results"
-                  aria-controls="predictive-search-results"
-                  aria-haspopup="listbox"
-                  aria-autocomplete="list"
-                  autocorrect="off"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                {%- endif -%}
-              >
-              <label class="field__label" for="Search-In-Template">{{ 'general.search.search' | t }}</label>
-              <input name="options[prefix]" type="hidden" value="last">
-              <input name="options[fields]" type="hidden" value="{{ search_fields | escape }}">
-
-              {%- if settings.predictive_search_enabled -%}
-                <div class="predictive-search predictive-search--search-template" tabindex="-1" data-predictive-search>
-                  {%- render 'loading-spinner', class: 'predictive-search__loading-state' -%}
-                </div>
-
-                <span class="predictive-search-status visually-hidden" role="status" aria-hidden="true"></span>
-              {%- endif -%}
-
-              <button
-                type="reset"
-                class="reset__button field__button{% if search.terms == blank %} hidden{% endif %}"
-                aria-label="{{ 'general.search.reset' | t }}"
-              >
-                <span class="svg-wrapper">
-                  {{- 'icon-reset.svg' | inline_asset_content -}}
-                </span>
-              </button>
-              <button type="submit" class="search__button field__button" aria-label="{{ 'general.search.search' | t }}">
-                <span class="svg-wrapper">
-                  {{- 'icon-search.svg' | inline_asset_content -}}
-                </span>
-              </button>
-            </div>
-          </form>
-        </main-search>
-        {%- if settings.predictive_search_enabled -%}
-          </predictive-search>
-        {%- endif -%}
-      </div>
-      {%- if search.performed -%}
-        {%- unless section.settings.enable_filtering or section.settings.enable_sorting -%}
-          {%- if search.results_count > 0 -%}
-            <p role="status">
-              {{ 'templates.search.results_with_count_and_term' | t: terms: search.terms, count: search.results_count }}
-            </p>
+    {%- unless hide_search_header -%}
+      <div class="template-search__header page-width{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
+        <h1 class="h2 center">
+          {%- if search.performed -%}
+            {{- 'templates.search.title' | t -}}
+          {%- else -%}
+            {{- 'general.search.search' | t -}}
           {%- endif -%}
-        {%- endunless -%}
-        {%- if search.results_count == 0 and search.filters == empty -%}
-          <p role="status">{{ 'templates.search.no_results' | t: terms: search.terms }}</p>
-        {%- endif -%}
-      {%- endif -%}
-    </div>
+        </h1>
+        <div class="template-search__search">
+          {%- if settings.predictive_search_enabled -%}
+            <predictive-search data-loading-text="{{ 'accessibility.loading' | t }}">
+          {%- endif -%}
+          <main-search>
+            <form action="{{ routes.search_url }}" method="get" role="search" class="search">
+              <div class="field">
+                <input
+                  class="search__input field__input"
+                  id="Search-In-Template"
+                  type="search"
+                  name="q"
+                  value="{{ search.terms | escape }}"
+                  placeholder="{{ 'general.search.search' | t }}"
+                  {%- if settings.predictive_search_enabled -%}
+                    role="combobox"
+                    aria-expanded="false"
+                    aria-owns="predictive-search-results"
+                    aria-controls="predictive-search-results"
+                    aria-haspopup="listbox"
+                    aria-autocomplete="list"
+                    autocorrect="off"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  {%- endif -%}
+                >
+                <label class="field__label" for="Search-In-Template">{{ 'general.search.search' | t }}</label>
+                <input name="options[prefix]" type="hidden" value="last">
+                <input name="options[fields]" type="hidden" value="{{ search_fields | escape }}">
+
+                {%- if settings.predictive_search_enabled -%}
+                  <div class="predictive-search predictive-search--search-template" tabindex="-1" data-predictive-search>
+                    {%- render 'loading-spinner', class: 'predictive-search__loading-state' -%}
+                  </div>
+
+                  <span class="predictive-search-status visually-hidden" role="status" aria-hidden="true"></span>
+                {%- endif -%}
+
+                <button
+                  type="reset"
+                  class="reset__button field__button{% if search.terms == blank %} hidden{% endif %}"
+                  aria-label="{{ 'general.search.reset' | t }}"
+                >
+                  <span class="svg-wrapper">
+                    {{- 'icon-reset.svg' | inline_asset_content -}}
+                  </span>
+                </button>
+                <button type="submit" class="search__button field__button" aria-label="{{ 'general.search.search' | t }}">
+                  <span class="svg-wrapper">
+                    {{- 'icon-search.svg' | inline_asset_content -}}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </main-search>
+          {%- if settings.predictive_search_enabled -%}
+            </predictive-search>
+          {%- endif -%}
+        </div>
+      </div>
+    {%- endunless -%}
+
     {%- if search.performed -%}
-      {%- if section.settings.enable_sorting
+      {%- unless section.settings.enable_filtering or section.settings.enable_sorting -%}
+        {%- if search.results_count > 0 -%}
+          <div class="product-grid-container">
+            <div class="template-search__results collection page-width">
+              <p role="status">
+              {{ 'templates.search.results_with_count_and_term' | t: terms: search.terms, count: search.results_count }}
+              </p>
+            </div>
+          </div>
+        {%- endif -%}
+      {%- endunless -%}
+      {%- if search.results_count == 0 and search.filters == empty -%}
+        <div class="product-grid-container">
+          <div class="template-search__results collection page-width">
+            <p role="status">{{ 'templates.search.no_results' | t: terms: search.terms }}</p>
+          </div>
+        </div>
+      {%- endif -%}
+    {%- endif -%}
+
+    {%- if search.performed -%}
+      {%- if effective_enable_sorting
         and section.settings.filter_type == 'vertical'
         and search.filters != empty
       -%}
@@ -247,20 +311,21 @@
         {% endif %}
       >
         {%- if search.filters != empty -%}
-          {%- if section.settings.enable_filtering or section.settings.enable_sorting -%}
+          {%- if effective_enable_filtering or effective_enable_sorting -%}
             <aside
               aria-labelledby="verticalTitle"
-              class="facets-wrapper{% unless section.settings.enable_filtering %} facets-wrapper--no-filters{% endunless %}{% if section.settings.filter_type != 'vertical' %} page-width{% endif %}"
+              class="facets-wrapper{% unless effective_enable_filtering %} facets-wrapper--no-filters{% endunless %}{% if section.settings.filter_type != 'vertical' %} page-width{% endif %}"
               id="main-search-filters"
               data-id="{{ section.id }}"
             >
-              {% render 'facets',
-                results: search,
-                enable_filtering: section.settings.enable_filtering,
-                enable_sorting: section.settings.enable_sorting,
-                filter_type: section.settings.filter_type,
-                paginate: paginate
-              %}
+               {% render 'facets',
+                 results: search,
+                 enable_filtering: effective_enable_filtering,
+                 enable_sorting: effective_enable_sorting,
+                 from_collection_only_sort: from_collection_only_sort,
+                 filter_type: section.settings.filter_type,
+                 paginate: paginate
+               %}
             </aside>
           {%- endif -%}
         {%- endif -%}
@@ -487,7 +552,7 @@
     {
       "type": "text",
       "id": "search_fields",
-      "default": "title,product_type,vendor,tag,variants.title",
+      "default": "title,variants.title",
       "label": "Search fields",
       "info": "Comma-separated fields, e.g. title,vendor,tag,variants.title"
     },

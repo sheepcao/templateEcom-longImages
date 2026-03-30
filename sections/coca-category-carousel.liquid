@@ -32,9 +32,8 @@
   endif
 
   assign badge_tags_raw = section.settings.badge_tags | default: 'NEW,UNISEX'
-  assign badge_tags_arr = badge_tags_raw | upcase | replace: '��', ',' | split: ','
+  assign badge_tags_arr = badge_tags_raw | upcase | replace: '', ',' | split: ','
 -%}
-
 <section class="cc-cat cc-cat--dawn section-{{ section.id }}" data-cc-cat>
   <div class="page-width">
     <div class="cc-cat__head">
@@ -69,12 +68,10 @@
 
             {% assign badge_text = block.settings.badge_text %}
             {% assign badge_color = block.settings.badge_color %}
-
             <div class="cc-cat__item" {{ block.shopify_attributes }}>
               {% if badge_text != blank %}
                 <div class="cc-cat__badge" style="background-color: {{ badge_color }};">{{ badge_text }}</div>
               {% endif %}
-
               {% if product != blank %}
                 {% render 'card-product-coca',
                   card_product: product,
@@ -86,7 +83,8 @@
                   show_vendor: false,
                   show_rating: false,
                   section_id: section.id,
-                  quick_add: section.settings.quick_add
+                  quick_add: section.settings.quick_add,
+                  col_handle: col_handle
                 %}
               {% else %}
                  <div class="cc-cat__item-placeholder">
@@ -136,7 +134,8 @@
                   show_vendor: false,
                   show_rating: false,
                   section_id: section.id,
-                  quick_add: section.settings.quick_add
+                  quick_add: section.settings.quick_add,
+                  col_handle: col_handle
                 %}
               </div>
             {% endfor %}

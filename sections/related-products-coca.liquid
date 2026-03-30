@@ -6,15 +6,39 @@
 -%}
 
 {%- style -%}
-  .coca-related--{{ section.id }} {
+  /* Related Products */
+  .coca-related {
     display: block;
+    width: 100%;
     max-width: var(--page-width);
-    margin: 80px auto;
-    padding: 0 15px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0px 1.5rem 34px ;
     box-sizing: border-box;
+  }
+  .coca-related__title {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    margin-bottom: 40px;
+    color: #333;
+  }
+
+  .coca-related__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
   }
 
   @media screen and (min-width: 750px) {
+    .coca-related {
+      padding: 80px 1.5rem;
+    }
+    .coca-related__grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
     .coca-related--{{ section.id }} {
       padding-left: 5rem;
       padding-right: 5rem;
@@ -30,7 +54,7 @@
 >
   {%- if recommendations.performed and recommendations.products_count > 0 -%}
     <h2 class="coca-related__title">
-      {{ section.settings.heading | default: 'Related Products' | escape }}
+      {{ section.settings.heading | escape }}
     </h2>
     <div class="coca-related__grid">
       {%- for related_product in recommendations.products limit: related_limit -%}
@@ -50,7 +74,7 @@
       "type": "text",
       "id": "heading",
       "label": "Heading",
-      "default": "Related Products"
+      "default": "相關商品"
     },
     {
       "type": "range",

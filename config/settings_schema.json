@@ -1455,6 +1455,24 @@
         "id": "cart_color_scheme",
         "label": "t:sections.all.colors.label",
         "default": "scheme-1"
+      },
+      {
+        "type": "header",
+        "content": "Progress bar settings"
+      },
+      {
+        "type": "number",
+        "id": "free_shipping_threshold",
+        "label": "Free shipping threshold (in currency, e.g. 1800)",
+        "default": 1800,
+        "info": "Set to 0 to disable free shipping progress"
+      },
+      {
+        "type": "text",
+        "id": "promo_rules",
+        "label": "Promotion rules",
+        "default": "2200-100, 2999-300, 3999-500",
+        "info": "Comma separated. Format: threshold-discount (e.g. 2999-300 means spend 2999 get 300 off). Rules should be in ascending order by threshold."
       }
     ]
   }

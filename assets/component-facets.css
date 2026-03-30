@@ -1096,6 +1096,47 @@ input.mobile-facets__checkbox {
   padding-right: 1.5rem;
 }
 
+.facets--from-collection-sort .facets__form {
+  align-items: center;
+  gap: 0 1.2rem;
+  grid-template-columns: 1fr max-content;
+  margin-bottom: 0;
+}
+
+.facets--from-collection-sort {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.facets--from-collection-sort .mobile-facets__sort {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.facets--from-collection-sort .mobile-facets__sort .facet-filters__label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.facets--from-collection-sort .mobile-facets__sort .select {
+  margin-left: 0.8rem;
+}
+
+.facets--from-collection-sort .mobile-facets__sort .select__select {
+  height: 3.6rem;
+  line-height: 3.6rem;
+}
+
+.facets--from-collection-sort .mobile-facets__sort .select__select {
+  margin-right: 0;
+}
+
+.facets--from-collection-sort .product-count {
+  grid-column: 2;
+  grid-row: 1;
+  margin-left: 1.2rem;
+}
+
 .product-count {
   align-self: center;
   position: relative;

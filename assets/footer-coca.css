@@ -32,6 +32,15 @@
   margin-bottom: 40px;
 }
 
+/* Variants for responsive DOM move */
+.coca-footer__top--mobile {
+  display: none;
+}
+
+.coca-footer__top--desktop {
+  display: flex;
+}
+
 /* Newsletter */
 .coca-footer__newsletter {
   max-width: 400px;
@@ -325,6 +334,38 @@
   .coca-footer__accordion {
     display: block;
     margin-bottom: 30px;
+  }
+
+  /* Move footer top (newsletter + social) into accordion area on mobile */
+  .coca-footer__top--desktop {
+    display: none;
+  }
+
+  .coca-footer__top--mobile {
+    display: block;
+    padding: 18px 0 22px;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 0;
+  }
+
+  .coca-footer__top--mobile .coca-footer__top-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    text-align: center;
+  }
+
+  .coca-footer__top--mobile .coca-footer__newsletter {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .coca-footer__top--mobile .coca-footer__newsletter-form {
+    justify-content: center;
+  }
+
+  .coca-footer__top--mobile .coca-footer__social {
+    justify-content: center;
   }
   
   .coca-footer__bottom {

@@ -103,14 +103,12 @@
     "related_products_coca": {
       "type": "related-products-coca",
       "settings": {
-        "heading": "Related Products",
         "products_to_show": 10
       }
     },
     "coca_recently_viewed": {
       "type": "coca-recently-viewed",
       "settings": {
-        "heading": "Recently viewed",
         "products_to_show": 6
       }
     },

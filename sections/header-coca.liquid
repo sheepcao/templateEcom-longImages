@@ -3,18 +3,16 @@
 {%- liquid
   assign menu = section.settings.menu
   assign search_fields = section.settings.search_fields | default: 'title,product_type,vendor,tag,variants.title' | strip
-  assign logo_width = section.settings.logo_width | default: 120
-  assign logo_height = section.settings.logo_height | default: 40
-  assign logo_width_mobile = section.settings.logo_width_mobile | default: 100
-  assign logo_height_mobile = section.settings.logo_height_mobile | default: 30
   assign account_button_text = section.settings.account_text | default: section.settings.login_text | default: 'Account'
 
   # Handle logo - use image_url filter
-  assign logo_src = settings.logo
-  assign logo_src_mobile = settings.logo
-  if logo_src != blank
-    assign logo_src = logo_src | image_url: width: logo_width
-    assign logo_src_mobile = logo_src_mobile | image_url: width: logo_width_mobile
+  assign logo_image = settings.logo
+  assign logo_width = settings.logo_width | default: 100
+  assign logo_height = nil
+  assign logo_src = logo_image
+  if logo_image != blank
+    assign logo_height = logo_width | divided_by: logo_image.aspect_ratio | round
+    assign logo_src = logo_image | image_url: width: logo_width
   endif
 -%}
 
@@ -29,7 +27,7 @@
              width="{{ logo_width }}"
              height="{{ logo_height }}"
              loading="lazy"
-             style="max-height: {{ logo_height }}px; width: {{ logo_width }}px;">
+             style="max-width: {{ logo_width }}px; height: auto; width: 100%;">
       {%- else -%}
         {{ shop.name }}
       {%- endif -%}
@@ -128,13 +126,13 @@
 
     <!-- Mobile Logo -->
     <a href="{{ routes.root_url }}" class="coca-mobile-logo">
-      {%- if logo_src_mobile != blank -%}
-        <img src="{{ logo_src_mobile }}"
+      {%- if logo_src != blank -%}
+        <img src="{{ logo_src }}"
              alt="{{ shop.name }}"
-             width="{{ logo_width_mobile }}"
-             height="{{ logo_height_mobile }}"
+             width="{{ logo_width }}"
+             height="{{ logo_height }}"
              loading="lazy"
-             style="max-height: {{ logo_height_mobile }}px; width: {{ logo_width_mobile }}px;">
+             style="max-width: {{ logo_width }}px; height: auto; width: 100%;">
       {%- else -%}
         {{ shop.name }}
       {%- endif -%}
@@ -398,50 +396,6 @@
     {
       "type": "header",
       "content": "Navigation"
-    },
-    {
-      "type": "header",
-      "content": "Logo Size"
-    },
-    {
-      "type": "range",
-      "id": "logo_width",
-      "min": 60,
-      "max": 240,
-      "step": 2,
-      "unit": "px",
-      "label": "Desktop Logo Width",
-      "default": 120
-    },
-    {
-      "type": "range",
-      "id": "logo_height",
-      "min": 20,
-      "max": 120,
-      "step": 2,
-      "unit": "px",
-      "label": "Desktop Logo Height",
-      "default": 40
-    },
-    {
-      "type": "range",
-      "id": "logo_width_mobile",
-      "min": 60,
-      "max": 200,
-      "step": 2,
-      "unit": "px",
-      "label": "Mobile Logo Width",
-      "default": 100
-    },
-    {
-      "type": "range",
-      "id": "logo_height_mobile",
-      "min": 20,
-      "max": 80,
-      "step": 2,
-      "unit": "px",
-      "label": "Mobile Logo Height",
-      "default": 30
     },
     {
       "type": "link_list",

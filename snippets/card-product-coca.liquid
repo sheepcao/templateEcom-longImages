@@ -14,6 +14,7 @@
   - quick_add: String ("none" | "standard" | "bulk", optional)
   - show_quick_add: Boolean (optional, true => standard)
   - section_id: String (optional)
+  - col_handle: String(optional)
 {%- endcomment -%}
 
 {%- liquid
@@ -39,6 +40,7 @@
   if is_ranking == true
     assign is_ranking_flag = true
   endif
+  assign collection_handle = col_handle
 -%}
   {%- if wrapper_flag -%}
     <div class="coca-product-item">
@@ -59,7 +61,14 @@
           <span class="coca-product-card__badge coca-product-card__badge--new">NEW</span>
         {%- endif -%}
         {%- if is_ranking_flag == false and product_ref.compare_at_price > product_ref.price and product_ref.available -%}
-          <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
+          {%- if collection.handle == '热销' or collection_handle == '热销' -%}
+              {%- assign price_times_10 = product_ref.price | times: 10 -%}
+              {%- assign price_float = price_times_10 | append: '.0' -%}
+              {%- assign discount = price_float | divided_by: product_ref.compare_at_price | round: 1 -%}
+              <span class="coca-product-card__badge coca-product-card__badge--sale">{{ discount }}折</span>
+            {% comment %} {%- else -%}
+              SALE {% endcomment %}
+          {%- endif-%}
         {%- endif -%}
         {%- unless product_ref.available -%}
           <span class="coca-product-card__badge coca-product-card__badge--soldout">SOLD OUT</span>
@@ -102,9 +111,9 @@
     <div class="coca-product-card__info">
       {%- if is_ranking_flag == true -%}
         <div class="coca-product-card__labelbox--ranking">
-          {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
+          {% comment %} {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
             <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
-          {%- endif -%}
+          {%- endif -%} {% endcomment %}
         </div>
       {%- endif -%}
 

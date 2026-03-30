@@ -1,37 +1,42 @@
-{{ 'collection-coca.css' | asset_url | stylesheet_tag }}
-{{ 'card-product-coca.css' | asset_url | stylesheet_tag }}
-{{ 'product-coca.css' | asset_url | stylesheet_tag }}
+{{ 'component-card.css' | asset_url | stylesheet_tag }}
+{{ 'component-price.css' | asset_url | stylesheet_tag }}
+{{ 'coca-recently-viewed.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
   assign history_limit = section.settings.products_to_show | default: 6
+  assign view_link = section.settings.view_all_link | default: '/pages/recently-viewed'
+  assign view_label = section.settings.view_all_label | default: '瀏覽全部'
 -%}
 
-{%- style -%}
-  .coca-recently-viewed--{{ section.id }} {
-    display: block;
-    max-width: var(--page-width);
-    margin: 80px auto;
-    padding: 0 15px;
-    box-sizing: border-box;
-  }
-  @media screen and (min-width: 750px) {
-    .coca-recently-viewed--{{ section.id }} {
-      padding-left: 5rem;
-      padding-right: 5rem;
-    } 
-  }
-{%- endstyle -%}
-
 <section
-  class="coca-related coca-recently-viewed coca-recently-viewed--{{ section.id }}"
+  class="coca-rv coca-recently-viewed coca-recently-viewed--{{ section.id }} section-{{ section.id }}"
   data-coca-recently-viewed
   data-limit="{{ history_limit }}"
   data-current-handle="{{ product.handle }}"
 >
-  <h2 class="coca-related__title">
-    {{ section.settings.heading | default: 'Recently viewed' | escape }}
-  </h2>
-  <div class="coca-related__grid" data-coca-recently-viewed-grid>
+  <div class="page-width">
+    <div class="coca-rv__head">
+      <h2 class="coca-rv__title">{{ section.settings.heading | escape }}</h2>
+      {% if view_link != blank %}
+        <a class="coca-rv__viewall coca-rv__viewall--desktop" href="{{ view_link }}">
+          <span>{{ view_label }}</span>
+          <span class="coca-rv__arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="coca-rv__wrap">
+      <div class="coca-rv__track" data-coca-recently-viewed-grid></div>
+    </div>
+
+    {% if view_link != blank %}
+      <div class="coca-rv__viewallwrap coca-rv__viewallwrap--mobile">
+        <a class="coca-rv__viewall coca-rv__viewall--mobile" href="{{ view_link }}">
+          <span>{{ view_label }}</span>
+          <span class="coca-rv__arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+    {% endif %}
   </div>
 </section>
 
@@ -85,13 +90,221 @@
           const card = doc.querySelector('.coca-product-item') || doc.body.firstElementChild;
           if (!card) continue;
           const imported = document.importNode(card, true);
-          grid.appendChild(imported);
+          const item = document.createElement('div');
+          item.className = 'coca-rv__item';
+          item.appendChild(imported);
+          grid.appendChild(item);
         } catch (e) {
           // ignore
         }
       }
       if (!grid.children.length) root.style.display = 'none';
     })();
+  })();
+</script>
+
+<script>
+  (function () {
+    const root = document.querySelector('[data-coca-recently-viewed]');
+    if (!root) return;
+    const track = root.querySelector('.coca-rv__track');
+    if (!track) return;
+
+    const isDesktop = () => window.matchMedia && window.matchMedia('(min-width: 750px)').matches;
+
+    let originalItems = [];
+    let itemWidth = 0;
+    let gap = 22;
+    let originalWidth = 0;
+    let cloneWidth = 0;
+    let isCloning = false;
+    let lastOriginalCount = 0;
+    let lastItemWidth = 0;
+
+    const readGap = () => {
+      try {
+        const cs = window.getComputedStyle(track);
+        const g = cs && (cs.columnGap || cs.gap);
+        const px = parseFloat(g || '0');
+        if (!Number.isNaN(px) && px >= 0) gap = px;
+      } catch (e) {
+        // ignore
+      }
+    };
+
+    const removeClones = () => {
+      const clones = track.querySelectorAll('.coca-rv__item[data-clone]');
+      clones.forEach((c) => c.remove());
+    };
+
+    const cloneItems = () => {
+      if (!isDesktop()) return;
+
+      if (isCloning) return;
+      isCloning = true;
+
+      removeClones();
+
+      originalItems = Array.from(track.querySelectorAll('.coca-rv__item:not([data-clone])'));
+      if (originalItems.length < 2) return;
+
+      readGap();
+
+      const firstItem = originalItems[0];
+      itemWidth = firstItem.getBoundingClientRect().width;
+      if (!itemWidth) return;
+
+      const originalCount = originalItems.length;
+      if (
+        track.querySelector('.coca-rv__item[data-clone]') &&
+        originalCount === lastOriginalCount &&
+        Math.abs(itemWidth - lastItemWidth) < 0.5
+      ) {
+        return;
+      }
+      lastOriginalCount = originalCount;
+      lastItemWidth = itemWidth;
+
+      originalWidth = originalItems.length * (itemWidth + gap);
+      const screenWidth = window.innerWidth;
+      const neededClones = Math.ceil((screenWidth * 2) / (itemWidth + gap));
+
+      for (let i = 0; i < neededClones; i++) {
+        const clone = originalItems[i % originalItems.length].cloneNode(true);
+        clone.setAttribute('data-clone', 'end');
+        track.appendChild(clone);
+      }
+
+      for (let i = 0; i < neededClones; i++) {
+        const idx = originalItems.length - 1 - (i % originalItems.length);
+        const clone = originalItems[idx].cloneNode(true);
+        clone.setAttribute('data-clone', 'start');
+        track.insertBefore(clone, track.firstChild);
+      }
+
+      cloneWidth = neededClones * (itemWidth + gap);
+      track.scrollLeft = cloneWidth;
+    };
+
+    const normalizeScroll = () => {
+      if (!isDesktop()) return;
+      if (!(originalWidth > 0 && cloneWidth > 0)) return;
+      const minScroll = cloneWidth;
+      const maxScroll = cloneWidth + originalWidth;
+      if (track.scrollLeft < minScroll) {
+        track.scrollLeft = track.scrollLeft + originalWidth;
+      } else if (track.scrollLeft >= maxScroll) {
+        track.scrollLeft = track.scrollLeft - originalWidth;
+      }
+    };
+
+    let isDown = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let moved = 0;
+
+    const onDown = (e) => {
+      if (!isDesktop()) return;
+      isDown = true;
+      moved = 0;
+      track.classList.add('is-dragging');
+      startX = (e.pageX || (e.touches && e.touches[0].pageX) || 0);
+      startScrollLeft = track.scrollLeft;
+    };
+
+    const onMove = (e) => {
+      if (!isDown) return;
+      const x = (e.pageX || (e.touches && e.touches[0].pageX) || 0);
+      const walk = x - startX;
+      moved = Math.max(moved, Math.abs(walk));
+      track.scrollLeft = startScrollLeft - walk;
+      normalizeScroll();
+      e.preventDefault();
+    };
+
+    const onUp = () => {
+      if (!isDown) return;
+      isDown = false;
+      track.classList.remove('is-dragging');
+      normalizeScroll();
+    };
+
+    track.addEventListener(
+      'click',
+      (e) => {
+        if (moved > 6) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    track.addEventListener('mousedown', onDown);
+    window.addEventListener('mousemove', onMove, { passive: false });
+    window.addEventListener('mouseup', onUp);
+    track.addEventListener('mouseleave', onUp);
+
+    track.addEventListener('dragstart', (e) => e.preventDefault());
+
+    track.addEventListener('touchstart', onDown, { passive: true });
+    track.addEventListener('touchmove', onMove, { passive: false });
+    track.addEventListener('touchend', onUp);
+
+    let scrollRAF = 0;
+    track.addEventListener('scroll', () => {
+      if (!isDesktop()) return;
+      if (scrollRAF) return;
+      scrollRAF = window.requestAnimationFrame(() => {
+        scrollRAF = 0;
+        normalizeScroll();
+      });
+    });
+
+    let initTimer = 0;
+    const scheduleInit = () => {
+      if (initTimer) window.clearTimeout(initTimer);
+      initTimer = window.setTimeout(() => {
+        initTimer = 0;
+        if (!isDesktop()) {
+          removeClones();
+          originalWidth = 0;
+          cloneWidth = 0;
+          track.scrollLeft = 0;
+          return;
+        }
+        try {
+          cloneItems();
+        } finally {
+          isCloning = false;
+        }
+      }, 50);
+    };
+
+    window.addEventListener('resize', () => {
+      isDown = false;
+      track.classList.remove('is-dragging');
+      scheduleInit();
+    });
+
+    const observer = new MutationObserver((mutations) => {
+      if (isCloning) return;
+      // Ignore mutations that only affect clones
+      const hasRealItemChange = mutations.some((m) => {
+        const added = Array.from(m.addedNodes || []).some(
+          (n) => n.nodeType === 1 && !n.hasAttribute?.('data-clone')
+        );
+        const removed = Array.from(m.removedNodes || []).some(
+          (n) => n.nodeType === 1 && !n.hasAttribute?.('data-clone')
+        );
+        return added || removed;
+      });
+      if (!hasRealItemChange) return;
+      scheduleInit();
+    });
+    observer.observe(track, { childList: true });
+
+    scheduleInit();
   })();
 </script>
 
@@ -105,7 +318,7 @@
       "type": "text",
       "id": "heading",
       "label": "Heading",
-      "default": "Recently viewed"
+      "default": "最近瀏覽"
     },
     {
       "type": "range",
@@ -115,6 +328,17 @@
       "step": 1,
       "default": 6,
       "label": "Products to show"
+    },
+    {
+      "type": "text",
+      "id": "view_all_label",
+      "label": "View all label",
+      "default": "瀏覽全部"
+    },
+    {
+      "type": "url",
+      "id": "view_all_link",
+      "label": "View all link"
     }
   ],
   "presets": [
@@ -124,4 +348,3 @@
   ]
 }
 {% endschema %}
-

@@ -51,6 +51,21 @@
         "show_text_below": false
       }
     },
+    "coca_mobile_quick_links_M3p2ad": {
+      "type": "coca-mobile-quick-links",
+      "settings": {
+        "label_1": "WOMEN",
+        "link_1": "",
+        "label_2": "MEN",
+        "link_2": "",
+        "label_3": "KIDS",
+        "link_3": "",
+        "label_4": "LIVE",
+        "link_4": "",
+        "label_5": "SNAP",
+        "link_5": ""
+      }
+    },
     "coca_hero_slider_a9kyTJ": {
       "type": "coca-hero-slider",
       "blocks": {
@@ -95,22 +110,9 @@
       ],
       "name": "Coca Hero Slider",
       "settings": {
-        "show_dots": true
-      }
-    },
-    "coca_mobile_quick_links_M3p2ad": {
-      "type": "coca-mobile-quick-links",
-      "settings": {
-        "label_1": "WOMEN",
-        "link_1": "",
-        "label_2": "MEN",
-        "link_2": "",
-        "label_3": "KIDS",
-        "link_3": "",
-        "label_4": "LIVE",
-        "link_4": "",
-        "label_5": "SNAP",
-        "link_5": ""
+        "show_dots": true,
+        "autoplay_enable": true,
+        "autoplay_speed": 5
       }
     },
     "coca_news_carousel_TLkGFk": {
@@ -257,6 +259,24 @@
         "badge_tags": "NEW,UNISEX",
         "global_badge_color": "#d7c35a"
       }
+    },
+    "coca_category_carousel_JiXJXV": {
+      "type": "coca-category-carousel",
+      "name": "Coca Category Carousel",
+      "settings": {
+        "heading": "热销",
+        "heading_color": "#000000",
+        "collection": "热销",
+        "view_all_link": "",
+        "view_all_label": "View all",
+        "image_ratio": "portrait",
+        "image_shape": "default",
+        "show_secondary_image": false,
+        "quick_add": "none",
+        "show_badges": true,
+        "badge_tags": "NEW,UNISEX",
+        "global_badge_color": "#d7c35a"
+      }
     }
   },
   "order": [
@@ -266,8 +286,7 @@
     "coca_news_carousel_TLkGFk",
     "coca_blog_grid_pk9awB",
     "coca_ranking_czRCw4",
-    "coca_category_carousel_nmY9hT"
+    "coca_category_carousel_nmY9hT",
+    "coca_category_carousel_JiXJXV"
   ]
 }
-
-

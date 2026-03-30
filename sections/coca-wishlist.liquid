@@ -16,19 +16,22 @@
 
 <div class="section-{{ section.id }}-padding coca-wishlist-page" data-coca-wishlist-page>
   <div class="coca-wishlist-page__inner">
-    <h1 class="coca-wishlist-page__title">{{ page.title | default: section.settings.title | escape }}</h1>
+    <h1 class="coca-wishlist-page__title">{{ section.settings.title }}</h1>
     <p class="coca-wishlist-page__meta">
-      <span data-wishlist-count>0</span> items
+      <span data-wishlist-count>0</span> {{ section.settings.item }}
     </p>
-
+   
+    <div class="coca-wishlist-page__grid" data-wishlist-grid>
+    </div>
+    
     <div class="coca-wishlist-page__empty" data-wishlist-empty hidden>
       <p>{{ section.settings.empty_text }}</p>
+    </div>
+    <div class="coca-wishlist-page__cta-container">
       <a href="{{ section.settings.empty_link | default: routes.all_products_collection_url }}" class="coca-wishlist-page__cta">
         {{ section.settings.empty_link_text }}
       </a>
     </div>
-
-    <div class="coca-wishlist-page__grid" data-wishlist-grid></div>
   </div>
 </div>
 
@@ -40,19 +43,25 @@
       "type": "text",
       "id": "title",
       "label": "Fallback title",
-      "default": "Wishlist"
+      "default": "收藏清單"
+    },
+    {
+      "type": "text",
+      "id": "item",
+      "label": "Item text",
+      "default": "項"
     },
     {
       "type": "textarea",
       "id": "empty_text",
       "label": "Empty text",
-      "default": "Your wishlist is empty."
+      "default": "您的收藏清單是空的."
     },
     {
       "type": "text",
       "id": "empty_link_text",
       "label": "Empty button text",
-      "default": "Continue shopping"
+      "default": "繼續購物"
     },
     {
       "type": "url",

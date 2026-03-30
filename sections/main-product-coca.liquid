@@ -6,6 +6,7 @@
 {%- liquid
   assign color_names = section.settings.color_option_names | default: 'Color,Colour' | split: ','
   assign label_add_to_cart = section.settings.add_to_cart_label | default: 'Add to cart'
+  assign label_adding_to_cart = section.settings.adding_to_cart_label | default: 'Adding...'
   assign label_product_code = section.settings.product_code_label | default: 'Product code'
   assign label_desc = section.settings.details_title | default: 'Product details'
   assign label_size_specs = section.settings.size_specs_title | default: 'Size & specifications'
@@ -40,11 +41,9 @@
   }
 
   .coca-product__reviews {
-    margin-top: 24px;
   }
 
   .coca-product__app-blocks {
-    margin-top: 24px;
   }
 {%- endstyle -%}
 
@@ -180,7 +179,7 @@
         <h1 class="coca-product__title">{{ product.title | escape }}</h1>
 
         <!-- Price -->
-        <div>
+        <div id="coca-price-container">
           {%- if current_variant.compare_at_price > current_variant.price and current_variant.available -%}
             {% comment %} <span class="coca-product__badge coca-product__badge--sale">SALE</span> {% endcomment %}
             <p class="coca-product__price">
@@ -193,9 +192,9 @@
         </div>
 
         <!-- Judge.me Preview Badge -->
-        <div class="coca-product__review-badge">
+        {% comment %} <div class="coca-product__review-badge">
           {% render 'judgeme_widgets', widget_type: 'judgeme_preview_badge', concierge_install: true, product: product %}
-        </div>
+        </div> {% endcomment %}
 
         <!-- Product Form -->
         {%- form 'product', product, id: 'coca-product-form', class: 'coca-product__form' -%}
@@ -748,15 +747,15 @@
       selectedVariant.compare_at_price &&
       selectedVariant.compare_at_price > selectedVariant.price &&
       selectedVariant.available;
-    const priceHtml = hasDiscount
-      ? `<span class="coca-product__badge coca-product__badge--sale">SALE</span>
-        <p class="coca-product__price">
-          <span class="coca-product__price
-    coca-product__price-sale">${formatMoney(selectedVariant.price)}</span>
-          <s class="coca-product__price-compare">${formatMoney(selectedVariant.compare_at_price)}</s>
-        </p>`
-      : `<p class="coca-product__price">${formatMoney(selectedVariant.price)}</p>`;
-    document.querySelector('.coca-product__price').innerHTML = priceHtml;
+    const priceContainer = document.getElementById('coca-price-container');
+    if (priceContainer) {
+      priceContainer.innerHTML = hasDiscount
+        ? `<p class="coca-product__price">
+            <span class="coca-product__price coca-product__price-sale">${formatMoney(selectedVariant.price)}</span>
+            <s class="coca-product__price-compare">${formatMoney(selectedVariant.compare_at_price)}</s>
+          </p>`
+        : `<p class="coca-product__price">${formatMoney(selectedVariant.price)}</p>`;
+    }
 
     const addButton = form.querySelector('.coca-product__add-cart');
     if (selectedVariant.available) {
@@ -773,34 +772,52 @@
   // Handled by coca-wishlist.js via .js-coca-wishlist-btn
 
   // ========== Add to Cart ==========
-  document.getElementById('coca-product-form').addEventListener('submit', function(e) {
-    e.preventDefault();
-    const formData = new FormData(this);
-    const cartDrawer = document.querySelector('cart-drawer');
-    const config = typeof fetchConfig === 'function' ? fetchConfig('javascript') : { method: 'POST', headers: {} };
-    config.headers = config.headers || {};
-    config.headers['X-Requested-With'] = 'XMLHttpRequest';
-    // Let the browser set the correct multipart boundary.
-    delete config.headers['Content-Type'];
+  (function initCocaAddToCart() {
+    const form = document.getElementById('coca-product-form');
+    if (!form) return;
 
-    if (cartDrawer && typeof cartDrawer.getSectionsToRender === 'function') {
-      formData.append(
-        'sections',
-        cartDrawer.getSectionsToRender().map((section) => section.id)
-      );
-      formData.append('sections_url', window.location.pathname);
-      if (typeof cartDrawer.setActiveElement === 'function') {
-        cartDrawer.setActiveElement(document.activeElement);
+    const addButton = form.querySelector('.coca-product__add-cart');
+    const originalButtonText = addButton ? addButton.textContent : '';
+    let submitting = false;
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (submitting) return;
+      submitting = true;
+
+      if (addButton) {
+        addButton.disabled = true;
+        addButton.setAttribute('aria-disabled', 'true');
+        addButton.textContent = {{ label_adding_to_cart | json }};
       }
-    }
 
-    config.body = formData;
+      const formData = new FormData(this);
+      const config = typeof fetchConfig === 'function' ? fetchConfig('javascript') : { method: 'POST', headers: {} };
+      config.headers = config.headers || {};
+      config.headers['X-Requested-With'] = 'XMLHttpRequest';
+      // Let the browser set the correct multipart boundary.
+      delete config.headers['Content-Type'];
 
-    fetch('/cart/add.js', config)
-      .then(r => r.json())
-      .then((response) => {
-        if (response.status) {
-          return;
+      // Ensure /cart/add.js returns the sections cart-drawer.js needs, even if cart-drawer.js
+      // hasn't executed yet (common during initial page load on mobile).
+      formData.append('sections', 'cart-drawer,cart-icon-bubble');
+      formData.append('sections_url', window.location.pathname);
+
+      config.body = formData;
+
+      try {
+        const response = await fetch('/cart/add.js', config).then((r) => r.json());
+        if (response && response.status) return;
+
+        if (window.customElements && typeof window.customElements.whenDefined === 'function') {
+          try {
+            await window.customElements.whenDefined('cart-drawer');
+          } catch (e) {}
+        }
+
+        const cartDrawer = document.querySelector('cart-drawer');
+        if (cartDrawer && typeof cartDrawer.setActiveElement === 'function') {
+          cartDrawer.setActiveElement(document.activeElement);
         }
 
         if (cartDrawer && typeof cartDrawer.renderContents === 'function') {
@@ -808,17 +825,29 @@
           // Remove it so the drawer shows the updated sections after first add.
           cartDrawer.classList.contains('is-empty') && cartDrawer.classList.remove('is-empty');
           cartDrawer.renderContents(response);
-          if (window.innerWidth < 990) {
+          if (window.innerWidth < 990 && typeof cartDrawer.open === 'function') {
             cartDrawer.open(document.querySelector('.coca-icon-btn--cart') || document.activeElement);
           }
+        } else if (window.routes && window.routes.cart_url) {
+          window.location = window.routes.cart_url;
+          return;
         }
 
-        cocaRefreshCartCount();
-      })
-      .catch((error) => {
+        if (typeof cocaRefreshCartCount === 'function') {
+          cocaRefreshCartCount();
+        }
+      } catch (error) {
         console.error('Add to cart failed:', error);
-      });
-  });
+      } finally {
+        submitting = false;
+        if (addButton) {
+          addButton.removeAttribute('aria-disabled');
+          addButton.textContent = originalButtonText || {{ label_add_to_cart | json }};
+          addButton.disabled = false;
+        }
+      }
+    });
+  })();
 
   updateVariant();
   initGallerySwipe();
@@ -969,6 +998,12 @@
       "id": "add_to_cart_label",
       "label": "Add to cart label",
       "default": "Add to cart"
+    },
+    {
+      "type": "text",
+      "id": "adding_to_cart_label",
+      "label": "Adding label",
+      "default": "Adding..."
     },
     {
       "type": "text",

@@ -598,17 +598,12 @@
 
   .coca-mobile-filter__list {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    justify-content: space-between;
     padding: 0;
+    overflow: visible;
     background: transparent;
-  }
-
-  .coca-mobile-filter__list::-webkit-scrollbar {
-    display: none;
   }
 
   .coca-mobile-filter__item {
@@ -617,20 +612,23 @@
     box-sizing: border-box;
     width: auto;
     flex: 0 0 auto;
+    max-width: 100%;
     min-height: 40px;
-    justify-content: center;
+    justify-content: space-between;
     border: 1px solid #d9d9d9;
     border-radius: 3px;
     padding: 0 12px;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1;
     letter-spacing: 0;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     background: #fff;
   }
 
   .coca-mobile-filter__item::after {
-    margin-left: 4px;
+    margin-left: 8px;
     flex-shrink: 0;
   }
   

@@ -6,7 +6,7 @@
 .coca-product {
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 40px 1.5rem;
+  padding: 0px 1.5rem;
   box-sizing: border-box;
 }
 
@@ -618,28 +618,6 @@
   stroke: #333;
 }
 
-/* Related Products */
-.coca-related {
-  max-width: var(--page-width);
-  margin: 80px auto;
-  padding: 0 1.5rem;
-}
-
-.coca-related__title {
-  text-align: center;
-  font-size: 24px;
-  font-weight: 400;
-  letter-spacing: 2px;
-  margin-bottom: 40px;
-  color: #333;
-}
-
-.coca-related__grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
-
 /* Breadcrumbs */
 .coca-breadcrumbs {
   max-width: var(--page-width);
@@ -738,17 +716,7 @@
     border-top: 0;
     z-index: auto;
   }
-  
-  .coca-related {
-    margin: 40px auto 100px;
-    padding: 0 15px;
-  }
-  
-  .coca-related__grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-  }
-  
+
   .coca-breadcrumbs {
     padding: 0 15px;
     font-size: 11px;

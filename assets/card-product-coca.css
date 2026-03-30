@@ -51,7 +51,7 @@
     font-weight: 700;
     color: var(--coca-color-white, #fff);
     pointer-events: none;
-    display: block!important;
+    /* display: block!important; */
 }
 
 .coca-product-card__badge {

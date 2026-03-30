@@ -499,34 +499,62 @@
         <!-- Subtotals -->
 
         <div class="cart-drawer__footer" {{ block.shopify_attributes }}>
-          {%- assign free_shipping_threshold = 180000 -%}
+          {%- assign free_shipping_threshold = settings.free_shipping_threshold | times: 100 -%}
           {%- assign cart_total = cart.total_price -%}
-          {%- assign remaining = free_shipping_threshold | minus: cart_total -%}
-          {%- assign progress_percent = 0 -%}
-          {%- if free_shipping_threshold > 0 -%}
-            {%- assign progress_percent = cart_total | times: 100 | divided_by: free_shipping_threshold -%}
-            {%- if progress_percent > 100 -%}
-              {%- assign progress_percent = 100 -%}
-            {%- endif -%}
-          {%- endif -%}
 
-          {%- if remaining > 0 -%}
-            <div class="cart-drawer-free-shipping">
-              <p class="cart-drawer-free-shipping__text">
-                再消费 <strong>{{ remaining | money_without_trailing_zeros }}</strong> 即可享受免运费
-              </p>
-              <div class="cart-drawer-free-shipping__progress">
-                <div class="cart-drawer-free-shipping__bar" style="width: {{ progress_percent }}%;"></div>
-              </div>
-              <p class="cart-drawer-free-shipping__meta">
-                已消费: {{ cart_total | money_without_trailing_zeros }} / {{ free_shipping_threshold | money_without_trailing_zeros }}
-              </p>
-            </div>
-          {%- else -%}
-            <div class="cart-drawer-free-shipping cart-drawer-free-shipping--reached">
-              <p class="cart-drawer-free-shipping__text">已达到免运费条件</p>
-            </div>
-          {%- endif -%}
+          {%- assign promo_rules_raw = settings.promo_rules | default: '2200-100, 2999-300, 3999-500' -%}
+          {%- assign promo_rules = promo_rules_raw | split: ',' -%}
+
+          {%- assign next_threshold = 0 -%}
+          {%- assign remaining = 0 -%}
+
+          <div class="cart-promo-status" aria-label="购物车优惠门槛">
+            <ul class="cart-promo-status__list">
+              {%- if free_shipping_threshold > 0 -%}
+                <li class="cart-promo-status__item{% if cart_total >= free_shipping_threshold %} is-complete{% endif %}">
+                  <span class="cart-promo-status__icon{% if cart_total >= free_shipping_threshold %} is-complete{% endif %}">✓</span>
+                  滿 {{ free_shipping_threshold | divided_by: 100 }} 免運費
+                </li>
+              {%- endif -%}
+              {%- for rule in promo_rules -%}
+                {%- assign rule_parts = rule | strip | split: '-' -%}
+                {%- assign rule_threshold = rule_parts[0] | strip | times: 100 -%}
+                {%- assign rule_discount = rule_parts[1] | strip | times: 100 -%}
+                {%- if rule_threshold > 0 -%}
+                  <li class="cart-promo-status__item{% if cart_total >= rule_threshold %} is-complete{% endif %}">
+                    <span class="cart-promo-status__icon{% if cart_total >= rule_threshold %} is-complete{% endif %}">✓</span>
+                    滿 {{ rule_threshold | divided_by: 100 }} 現折 {{ rule_discount | divided_by: 100 }}
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+
+            {%- liquid
+              if free_shipping_threshold > 0 and cart_total < free_shipping_threshold
+                assign next_threshold = free_shipping_threshold
+                assign remaining = free_shipping_threshold | minus: cart_total
+              else
+                for rule in promo_rules
+                  assign rule_parts = rule | strip | split: '-'
+                  assign rule_threshold = rule_parts[0] | strip | times: 100
+                  if rule_threshold > 0 and cart_total < rule_threshold
+                    if next_threshold == 0 or rule_threshold < next_threshold
+                      assign next_threshold = rule_threshold
+                      assign remaining = rule_threshold | minus: cart_total
+                    endif
+                  endif
+                endfor
+              endif
+            -%}
+
+            <p class="cart-promo-status__next">
+              {%- if next_threshold > 0 -%}
+                距離下一檔還差 <strong>{{ remaining | money_without_trailing_zeros }}</strong>
+              {%- else -%}
+                已達最高優惠門檻
+              {%- endif -%}
+            </p>
+          </div>
 
           <div>
             {%- if cart.cart_level_discount_applications.size > 0 -%}
@@ -538,6 +566,13 @@
                     (-{{ discount.total_allocated_amount | money }})
                   </li>
                 {%- endfor -%}
+              </ul>
+            {%- endif -%}
+            {%- if free_shipping_threshold > 0 and cart_total >= free_shipping_threshold -%}
+              <ul class="discounts list-unstyled" role="list">
+                <li class="discounts__discount discounts__discount--end">
+                  已達免運費條件
+                </li>
               </ul>
             {%- endif -%}
           </div>

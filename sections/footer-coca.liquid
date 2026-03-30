@@ -15,6 +15,58 @@
 
 <footer class="coca-footer color-{{ section.settings.color_scheme }} gradient">
   <div class="coca-footer__inner">
+    {%- capture coca_footer_top_markup -%}
+      <div class="coca-footer__top-inner">
+        {%- if section.settings.newsletter_enable -%}
+          <div class="coca-footer__newsletter">
+            <h3 class="coca-footer__newsletter-title">{{ section.settings.newsletter_heading | default: 'Newsletter signup' }}</h3>
+            <p class="coca-footer__newsletter-text">{{ section.settings.newsletter_text | default: 'Get updates on new arrivals and special offers.' }}</p>
+            {%- form 'customer', id: 'coca-newsletter-form' -%}
+              <input type="hidden" name="contact[tags]" value="newsletter">
+              <div class="coca-footer__newsletter-form">
+                <input type="email"
+                      name="contact[email]"
+                      class="coca-footer__newsletter-input"
+                      placeholder="Email address"
+                      required>
+                <button type="submit" class="coca-footer__newsletter-btn">Subscribe</button>
+              </div>
+            {%- endform -%}
+          </div>
+        {%- endif -%}
+
+        {%- if section.settings.show_social -%}
+          <div class="coca-footer__social">
+            {%- if settings.social_instagram_link != blank -%}
+              <a href="{{ settings.social_instagram_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
+                {%- render 'coca-icon', icon: 'instagram' -%}
+              </a>
+            {%- endif -%}
+            {%- if settings.social_twitter_link != blank -%}
+              <a href="{{ settings.social_twitter_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
+                {%- render 'coca-icon', icon: 'twitter' -%}
+              </a>
+            {%- endif -%}
+            {%- if settings.social_facebook_link != blank -%}
+              <a href="{{ settings.social_facebook_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
+                {%- render 'coca-icon', icon: 'facebook' -%}
+              </a>
+            {%- endif -%}
+            {%- if settings.social_tiktok_link != blank -%}
+              <a href="{{ settings.social_tiktok_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
+                {%- render 'coca-icon', icon: 'tiktok' -%}
+              </a>
+            {%- endif -%}
+            {%- if settings.social_youtube_link != blank -%}
+              <a href="{{ settings.social_youtube_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
+                {%- render 'coca-icon', icon: 'youtube' -%}
+              </a>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      </div>
+    {%- endcapture -%}
+
     <!-- Footer Main: Navigation Links (Desktop) -->
     <div class="coca-footer__main">
       {%- for block in section.blocks -%}
@@ -55,6 +107,7 @@
 
     <!-- Footer Accordion (Mobile) -->
     <div class="coca-footer__accordion">
+      {%- assign top_inserted = false -%}
       {%- for block in section.blocks -%}
         {%- if block.type == 'link_list' -%}
           <div class="coca-footer__accordion-item{% if block.settings.default_open_mobile %} active{% endif %}" {{ block.shopify_attributes }}>
@@ -91,60 +144,33 @@
               {%- endif -%}
             </div>
           </div>
+
+          {%- if top_inserted == false -%}
+            {%- if section.settings.newsletter_enable or section.settings.show_social -%}
+              {%- assign heading_down = block.settings.heading | default: '' | downcase -%}
+              {%- if heading_down contains 'member' -%}
+                <div class="coca-footer__top coca-footer__top--mobile">
+                  {{ coca_footer_top_markup }}
+                </div>
+                {%- assign top_inserted = true -%}
+              {%- endif -%}
+            {%- endif -%}
+          {%- endif -%}
         {%- endif -%}
       {%- endfor -%}
-
+ 
+      {%- if top_inserted == false -%}
+        {%- if section.settings.newsletter_enable or section.settings.show_social -%}
+          <div class="coca-footer__top coca-footer__top--mobile">
+            {{ coca_footer_top_markup }}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
     </div>
 
     <!-- Footer Top: Newsletter & Social -->
-    <div class="coca-footer__top">
-      {%- if section.settings.newsletter_enable -%}
-        <div class="coca-footer__newsletter">
-          <h3 class="coca-footer__newsletter-title">{{ section.settings.newsletter_heading | default: 'Newsletter signup' }}</h3>
-          <p class="coca-footer__newsletter-text">{{ section.settings.newsletter_text | default: 'Get updates on new arrivals and special offers.' }}</p>
-          {%- form 'customer', id: 'coca-newsletter-form' -%}
-            <input type="hidden" name="contact[tags]" value="newsletter">
-            <div class="coca-footer__newsletter-form">
-              <input type="email" 
-                     name="contact[email]" 
-                     class="coca-footer__newsletter-input"
-                     placeholder="Email address"
-                     required>
-              <button type="submit" class="coca-footer__newsletter-btn">Subscribe</button>
-            </div>
-          {%- endform -%}
-        </div>
-      {%- endif -%}
-
-      {%- if section.settings.show_social -%}
-        <div class="coca-footer__social">
-          {%- if settings.social_instagram_link != blank -%}
-            <a href="{{ settings.social_instagram_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
-              {%- render 'coca-icon', icon: 'instagram' -%}
-            </a>
-          {%- endif -%}
-          {%- if settings.social_twitter_link != blank -%}
-            <a href="{{ settings.social_twitter_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
-              {%- render 'coca-icon', icon: 'twitter' -%}
-            </a>
-          {%- endif -%}
-          {%- if settings.social_facebook_link != blank -%}
-            <a href="{{ settings.social_facebook_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
-              {%- render 'coca-icon', icon: 'facebook' -%}
-            </a>
-          {%- endif -%}
-          {%- if settings.social_tiktok_link != blank -%}
-            <a href="{{ settings.social_tiktok_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
-              {%- render 'coca-icon', icon: 'tiktok' -%}
-            </a>
-          {%- endif -%}
-          {%- if settings.social_youtube_link != blank -%}
-            <a href="{{ settings.social_youtube_link }}" class="coca-footer__social-link" target="_blank" rel="noopener">
-              {%- render 'coca-icon', icon: 'youtube' -%}
-            </a>
-          {%- endif -%}
-        </div>
-      {%- endif -%}
+    <div class="coca-footer__top coca-footer__top--desktop">
+      {{ coca_footer_top_markup }}
     </div>
 
     <!-- Footer Bottom: Payments & Copyright -->
@@ -246,7 +272,7 @@
 {
   "name": "Coca Footer",
   "class": "section",
-  "max_blocks": 4,
+  "max_blocks": 8,
   "settings": [
     {
       "type": "header",

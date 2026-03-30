@@ -12,16 +12,34 @@
     "main": {
       "type": "coca-wishlist",
       "settings": {
-        "title": "Wishlist",
-        "empty_text": "Your wishlist is empty.",
-        "empty_link_text": "Continue shopping",
+        "title": "收藏清單",
+        "item": "項",
+        "empty_text": "您的收藏清單是空的.",
+        "empty_link_text": "繼續購物",
         "empty_link": "",
         "padding_top": 40,
         "padding_bottom": 60
       }
+    },
+    "coca_mobile_quick_links_G6PjAi": {
+      "type": "coca-mobile-quick-links",
+      "name": "Coca Mobile Quick Links",
+      "settings": {
+        "label_1": "WOMEN",
+        "link_1": "",
+        "label_2": "MEN",
+        "link_2": "",
+        "label_3": "KIDS",
+        "link_3": "",
+        "label_4": "LIVE",
+        "link_4": "",
+        "label_5": "SNAP",
+        "link_5": ""
+      }
     }
   },
   "order": [
+    "coca_mobile_quick_links_G6PjAi",
     "main"
   ]
 }
