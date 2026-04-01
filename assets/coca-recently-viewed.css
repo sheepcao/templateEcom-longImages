@@ -1,0 +1,159 @@
+/* ============================================
+   Coca Recently Viewed - coca-recently-viewed.css
+   Standalone styles (no cc-category-carousel.css dependency)
+   ============================================ */
+
+.coca-rv {
+  padding: 80px 0;
+  border-bottom: solid 1px #e8e8e8;
+}
+
+.coca-rv__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.coca-rv__title {
+  margin: 0;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.coca-rv__viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  font-size: var(--coca-font-size-sm, 12px);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  padding-top: 6px;
+}
+
+.coca-rv__arrow {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--coca-radius-full, 999px);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+.coca-rv__viewallwrap--mobile {
+  display: none;
+}
+
+.coca-rv__viewall--mobile {
+  display: none;
+}
+
+.coca-rv__wrap {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+.coca-rv__track {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 15px 2px;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.coca-rv__track::-webkit-scrollbar {
+  display: none;
+}
+
+.coca-rv__track.is-dragging {
+  cursor: grabbing;
+}
+
+.coca-rv__item {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(180px, 18vw, 358px);
+}
+
+/* Make product card style consistent */
+.coca-rv__item .card {
+  border: none;
+  background: transparent;
+}
+
+.coca-rv__item .card__media {
+  background: var(--coca-color-bg-gray, #f3f3f3);
+}
+
+.coca-rv__item .card__information {
+  padding-top: 12px;
+}
+
+.coca-rv__item .card__heading,
+.coca-rv__item .card__information .full-unstyled-link {
+  font-size: var(--coca-font-size-sm, 12px);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.coca-rv__item .price__regular .price-item,
+.coca-rv__item .price__sale .price-item {
+  font-size: var(--coca-font-size-sm, 12px);
+}
+
+.coca-rv__item .card__media .media img {
+  object-fit: cover;
+}
+
+@media (max-width: 749px) {
+  .coca-rv {
+    padding: 28px 0 34px;
+  }
+
+  .coca-rv__wrap {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .coca-rv__viewall--desktop {
+    display: none;
+  }
+
+  .coca-rv__track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    overflow: visible;
+    cursor: default;
+    padding: 0;
+  }
+
+  .coca-rv__item {
+    width: auto;
+  }
+
+  .coca-rv__viewallwrap--mobile {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+  }
+
+  .coca-rv__viewall--mobile {
+    display: inline-flex;
+    padding-top: 0;
+  }
+}
+

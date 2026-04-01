@@ -1,0 +1,120 @@
+{{ 'component-card.css' | asset_url | stylesheet_tag }}
+{{ 'component-price.css' | asset_url | stylesheet_tag }}
+{{ 'card-product-coca.css' | asset_url | stylesheet_tag }}
+{{ 'coca-wishlist.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'coca-recently-viewed.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  assign limit = section.settings.limit | default: 48
+  assign storage_key = section.settings.storage_key | default: 'coca_recently_viewed_handles'
+-%}
+
+<div class="section-{{ section.id }}-padding coca-recently-viewed-page" data-coca-recently-viewed-page data-limit="{{ limit }}" data-storage-key="{{ storage_key | escape }}">
+  <div class="coca-wishlist-page__inner">
+    <h1 class="coca-wishlist-page__title">{{  section.settings.title }}</h1>
+    {% comment %} <p class="coca-wishlist-page__meta">
+      <span data-recently-viewed-count>0</span> {{ section.settings.item }}
+    </p> {% endcomment %}
+
+    <div class="coca-wishlist-page__empty" data-recently-viewed-empty hidden>
+      <p>{{ section.settings.empty_text | escape }}</p>
+      <a href="{{ section.settings.empty_link | default: routes.all_products_collection_url }}" class="coca-wishlist-page__cta">
+        {{ section.settings.empty_link_text | escape }}
+      </a>
+    </div>
+
+    <div class="coca-wishlist-page__grid" data-recently-viewed-grid></div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Coca Recently Viewed Page",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Fallback title",
+      "default": "最近瀏覽"
+    },
+    {
+      "type": "textarea",
+      "id": "empty_text",
+      "label": "Empty text",
+      "default": "您的最近瀏覽是空的."
+    },
+    {
+      "type": "url",
+      "id": "empty_link",
+      "label": "Empty link"
+    },
+    {
+      "type": "text",
+      "id": "empty_link_text",
+      "label": "Empty button text",
+      "default": "繼續購物"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "min": 6,
+      "max": 120,
+      "step": 6,
+      "default": 48,
+      "label": "Max products"
+    },
+    {
+      "type": "text",
+      "id": "storage_key",
+      "label": "LocalStorage key",
+      "default": "coca_recently_viewed_handles",
+      "info": "Must match the key used on product pages."
+    },
+    {
+      "type": "header",
+      "content": "Section padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding top",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "label": "Padding bottom",
+      "default": 0
+    }
+  ],
+  "presets": [
+    {
+      "name": "Coca Recently Viewed Page"
+    }
+  ]
+}
+{% endschema %}
+
+{%- style -%}
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+{%- endstyle -%}
