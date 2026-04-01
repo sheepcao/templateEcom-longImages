@@ -341,22 +341,27 @@ cart-drawer-items {
 .cart-promo-status__item {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.6rem;
-  color: #6f6f6f;
+  color: #999;
   font-size: 1.2rem;
   line-height: 1.35;
   font-weight: 500;
 }
 
 .cart-promo-status__item.is-complete {
-  color: #111;
+  color: #2e8b57;
+}
+
+.cart-promo-status__text {
+  flex: 1;
 }
 
 .cart-promo-status__icon {
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 50%;
-  border: 2px solid #000;
+  border: 2px solid #ccc;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -366,11 +371,17 @@ cart-drawer-items {
   flex-shrink: 0;
   background: #fff;
   color: transparent;
+  transition: all 0.2s ease;
 }
 
 .cart-promo-status__icon.is-complete {
-  background: #000;
+  border-color: #2e8b57;
+  background: #2e8b57;
   color: #fff;
+}
+
+.cart-promo-status__icon.is-complete::after {
+  content: '✓';
 }
 
 .cart-promo-status__next {

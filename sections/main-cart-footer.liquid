@@ -28,22 +28,27 @@
   #main-cart-footer .cart-promo-status__item {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.8rem;
-    color: #6f6f6f;
+    color: #999;
     font-size: 1.4rem;
     line-height: 1.35;
     font-weight: 500;
   }
 
   #main-cart-footer .cart-promo-status__item.is-complete {
-    color: #111;
+    color: #2e8b57;
+  }
+
+  #main-cart-footer .cart-promo-status__text {
+    flex: 1;
   }
 
   #main-cart-footer .cart-promo-status__icon {
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
-    border: 2px solid #000;
+    border: 2px solid #ccc;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -53,11 +58,17 @@
     flex-shrink: 0;
     background: #fff;
     color: transparent;
+    transition: all 0.2s ease;
   }
 
   #main-cart-footer .cart-promo-status__icon.is-complete {
-    background: #000;
+    border-color: #2e8b57;
+    background: #2e8b57;
     color: #fff;
+  }
+
+  #main-cart-footer .cart-promo-status__icon.is-complete::after {
+    content: '✓';
   }
 
   #main-cart-footer .cart-promo-status__next {
@@ -178,13 +189,17 @@
               <div class="js-contents" {{ block.shopify_attributes }}>
                 {%- if section.settings.enable_free_shipping_calculator -%}
                   {%- liquid
-                    assign cart_total_cents = cart.total_price
+                    assign subtotal_price = 0
+                    for item in cart.items
+                      assign item_total = item.original_price | times: item.quantity
+                      assign subtotal_price = subtotal_price | plus: item_total
+                    endfor
+                    assign cart_total_cents = subtotal_price
                     assign free_shipping_threshold = settings.free_shipping_threshold | times: 100
                     assign promo_rules_raw = settings.promo_rules | default: '2200-100, 2999-300, 3999-500'
                     assign promo_rules = promo_rules_raw | split: ','
                     
                     assign next_threshold = 0
-                    assign next_discount = 0
                     assign remaining_cents = 0
                   -%}
 
@@ -192,8 +207,8 @@
                     <ul class="cart-promo-status__list">
                       {%- if free_shipping_threshold > 0 -%}
                         <li class="cart-promo-status__item{% if cart_total_cents >= free_shipping_threshold %} is-complete{% endif %}">
-                          <span class="cart-promo-status__icon{% if cart_total_cents >= free_shipping_threshold %} is-complete{% endif %}">✓</span>
-                          滿 {{ free_shipping_threshold | divided_by: 100 }} 免運費
+                          <span class="cart-promo-status__text">滿 {{ free_shipping_threshold | divided_by: 100 }} 免運費</span>
+                          <span class="cart-promo-status__icon{% if cart_total_cents >= free_shipping_threshold %} is-complete{% endif %}"></span>
                         </li>
                       {%- endif -%}
                       {%- for rule in promo_rules -%}
@@ -202,8 +217,8 @@
                         {%- assign rule_discount = rule_parts[1] | strip | times: 100 -%}
                         {%- if rule_threshold > 0 -%}
                           <li class="cart-promo-status__item{% if cart_total_cents >= rule_threshold %} is-complete{% endif %}">
-                            <span class="cart-promo-status__icon{% if cart_total_cents >= rule_threshold %} is-complete{% endif %}">✓</span>
-                            滿 {{ rule_threshold | divided_by: 100 }} 現折 {{ rule_discount | divided_by: 100 }}
+                            <span class="cart-promo-status__text">滿 {{ rule_threshold | divided_by: 100 }} 現折 {{ rule_discount | divided_by: 100 }}</span>
+                            <span class="cart-promo-status__icon{% if cart_total_cents >= rule_threshold %} is-complete{% endif %}"></span>
                           </li>
                         {%- endif -%}
                       {%- endfor -%}
@@ -475,6 +490,3 @@
   ]
 }
 {% endschema %}
-
-
-

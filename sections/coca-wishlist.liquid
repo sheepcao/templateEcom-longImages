@@ -17,9 +17,9 @@
 <div class="section-{{ section.id }}-padding coca-wishlist-page" data-coca-wishlist-page>
   <div class="coca-wishlist-page__inner">
     <h1 class="coca-wishlist-page__title">{{ section.settings.title }}</h1>
-    <p class="coca-wishlist-page__meta">
+    {% comment %} <p class="coca-wishlist-page__meta">
       <span data-wishlist-count>0</span> {{ section.settings.item }}
-    </p>
+    </p> {% endcomment %}
    
     <div class="coca-wishlist-page__grid" data-wishlist-grid>
     </div>
@@ -90,7 +90,7 @@
       "step": 4,
       "unit": "px",
       "label": "Padding bottom",
-      "default": 60
+      "default": 0
     }
   ]
 }

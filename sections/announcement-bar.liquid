@@ -1,14 +1,158 @@
 {{ 'component-slideshow.css' | asset_url | stylesheet_tag }}
 {{ 'component-slider.css' | asset_url | stylesheet_tag }}
 
+{%- style -%}
+  .announcement-bar-section-{{ section.id }} {
+    --announcement-bar-height: 3.8rem;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar--custom-static,
+  .announcement-bar-section-{{ section.id }} .announcement-bar--custom-static .announcement-bar__link,
+  .announcement-bar-section-{{ section.id }} .announcement-bar--custom-slider {
+    width: 100%;
+    margin: 0;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__item {
+    width: 100%;
+    height: 100%;
+    background: var(--announcement-block-bg, transparent);
+    color: var(--announcement-block-text, inherit);
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__item:not(.announcement-bar__item--image) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__announcement {
+    width: 100%;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__announcement:not(.announcement-bar__announcement--image) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--announcement-bar-height);
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__link {
+    min-height: 100%;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__link--image {
+    display: block;
+    width: 100%;
+    min-height: var(--announcement-bar-height);
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__message {
+    width: 100%;
+    margin: 0;
+    color: var(--announcement-block-text, rgb(var(--color-foreground)));
+    font-size: var(--announcement-block-font-size, inherit);
+    min-height: var(--announcement-bar-height);
+    padding: 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__message span {
+    display: block;
+    width: 100%;
+    padding-left: 0;
+    color: inherit;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    animation: none;
+    transform: none;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__image-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: var(--announcement-bar-height);
+    max-width: none;
+    margin-left: calc(50% - 50vw);
+    line-height: 0;
+    overflow: hidden;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__image--desktop {
+    width: 100%;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__image--mobile {
+    display: none;
+    width: 100%;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-bar__item--image,
+  .announcement-bar-section-{{ section.id }} .announcement-bar__announcement--image {
+    min-height: var(--announcement-bar-height);
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-carousel {
+    width: 100%;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-carousel__viewport {
+    position: relative;
+    width: 100%;
+    min-height: var(--announcement-bar-height);
+    overflow: hidden;
+    transition: height 0.35s ease;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-carousel__track {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .announcement-bar-section-{{ section.id }} .announcement-carousel__slide {
+    position: relative;
+    width: 100%;
+    flex: 0 0 auto;
+  }
+
+  @media screen and (max-width: 749px) {
+    .announcement-bar-section-{{ section.id }} .announcement-bar__image--desktop {
+      display: none;
+    }
+
+    .announcement-bar-section-{{ section.id }} .announcement-bar__image--mobile {
+      display: block;
+    }
+  }
+{%- endstyle -%}
+
 {%- liquid
   assign social_icons = true
   if settings.social_facebook_link == blank and settings.social_instagram_link == blank and settings.social_youtube_link == blank and settings.social_tiktok_link == blank and settings.social_twitter_link == blank and settings.social_pinterest_link == blank and settings.social_snapchat_link == blank and settings.social_tumblr_link == blank and settings.social_vimeo_link == blank
     assign social_icons = false
   endif
+
   if section.settings.enable_country_selector or section.settings.enable_language_selector
     assign language_country_selector = true
   endif
+
   if section.blocks.size > 0
     assign announcement_bar = true
   endif
@@ -19,132 +163,315 @@
 {% endif %}
 
 {%- assign first_block = section.blocks.first -%}
+
 <div
-  class="utility-bar gradient{% if section.settings.show_line_separator and section.blocks.size > 0 %} utility-bar--bottom-border{% elsif section.settings.show_line_separator and section.settings.show_social and social_icons%} utility-bar--bottom-border-social-only{% endif %}{% if section.settings.enable_country_selector or section.settings.enable_language_selector %} header-localization{% endif %}"
-  {%- if section.blocks.size == 1 and first_block.settings.background_color != blank -%}
-    style="background-color: {{ first_block.settings.background_color }};"
-  {%- endif -%}
+  id="AnnouncementBarSection-{{ section.id }}"
+  class="utility-bar color-{{ section.settings.color_scheme }} gradient announcement-bar-section-{{ section.id }}{% if section.settings.show_line_separator and section.blocks.size > 0 %} utility-bar--bottom-border{% elsif section.settings.show_line_separator and section.settings.show_social and social_icons %} utility-bar--bottom-border-social-only{% endif %}{% if section.settings.enable_country_selector or section.settings.enable_language_selector %} header-localization{% endif %}"
 >
   <div class="page-width utility-bar__grid{% if announcement_bar and language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--3-col{% elsif language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--2-col{% endif %}">
     {%- if section.settings.show_social and social_icons -%}
       {%- render 'social-icons' -%}
     {%- endif -%}
+
     {%- if section.blocks.size == 1 -%}
+      {%- liquid
+        assign block = first_block
+        assign desktop_image = block.settings.image_desktop | default: block.settings.image_mobile
+        assign mobile_image = block.settings.image_mobile | default: block.settings.image_desktop
+        assign has_image = false
+        if desktop_image != blank or mobile_image != blank
+          assign has_image = true
+        endif
+        assign announcement_alt = block.settings.image_alt | default: block.settings.text | escape
+      -%}
       <div
-        class="announcement-bar{% if section.settings.show_social %} announcement-bar--one-announcement{% endif %}"
+        class="announcement-bar announcement-bar--custom-static{% if section.settings.show_social %} announcement-bar--one-announcement{% endif %}"
         role="region"
         aria-label="{{ 'sections.header.announcement' | t }}"
-        {{ section.blocks.first.shopify_attributes }}
+        {{ block.shopify_attributes }}
       >
-        {%- if section.blocks.first.settings.text != blank -%}
-          {%- if section.blocks.first.settings.link != blank -%}
-            <a
-              href="{{ section.blocks.first.settings.link }}"
-              class="announcement-bar__link link link--text focus-inset animate-arrow"
-            >
-          {%- endif -%}
-          <p class="announcement-bar__message h5"
-             style="{% if section.blocks.first.settings.background_color != blank %}background-color: {{ section.blocks.first.settings.background_color }};{% endif %}{% if section.blocks.first.settings.text_color != blank %}color: {{ section.blocks.first.settings.text_color }};{% endif %}{% if section.blocks.first.settings.font_size > 0 %}font-size: {{ section.blocks.first.settings.font_size }}px;{% endif %}">
-            <span>{{ section.blocks.first.settings.text | escape }}</span>
-            {%- if section.blocks.first.settings.link != blank -%}
-              {{- 'icon-arrow.svg' | inline_asset_content -}}
+        <div
+          class="announcement-bar__item{% if has_image %} announcement-bar__item--image{% endif %}"
+          style="--announcement-image-width-desktop: {{ block.settings.desktop_image_width }}px; --announcement-image-width-mobile: {{ block.settings.mobile_image_width }}px;{% if block.settings.background_color != blank %} --announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
+        >
+          <div class="announcement-bar__announcement{% if has_image %} announcement-bar__announcement--image{% endif %}" role="region" aria-label="{{ 'sections.header.announcement' | t }}">
+            {%- if block.settings.text != blank or has_image -%}
+              {%- if block.settings.link != blank -%}
+                <a
+                  href="{{ block.settings.link }}"
+                  class="announcement-bar__link{% if has_image %} announcement-bar__link--image{% else %} link link--text focus-inset animate-arrow{% endif %}"
+                >
+              {%- endif -%}
+
+              {%- if has_image -%}
+                <div class="announcement-bar__image-container">
+                  {%- if desktop_image != blank -%}
+                    {%- assign desktop_width = block.settings.desktop_image_width | times: 2 | at_most: 3840 -%}
+                    <img
+                      src="{{ desktop_image | image_url: width: desktop_width }}"
+                      alt="{{ announcement_alt }}"
+                      class="announcement-bar__image announcement-bar__image--desktop"
+                      loading="lazy"
+                      width="{{ desktop_image.width }}"
+                      height="{{ desktop_image.height }}"
+                    >
+                  {%- endif -%}
+                  {%- if mobile_image != blank -%}
+                    {%- assign mobile_width = block.settings.mobile_image_width | times: 2 | at_most: 1600 -%}
+                    <img
+                      src="{{ mobile_image | image_url: width: mobile_width }}"
+                      alt="{{ announcement_alt }}"
+                      class="announcement-bar__image announcement-bar__image--mobile"
+                      loading="lazy"
+                      width="{{ mobile_image.width }}"
+                      height="{{ mobile_image.height }}"
+                    >
+                  {%- endif -%}
+                </div>
+              {%- else -%}
+                <p class="announcement-bar__message h5">
+                  <span>{{ block.settings.text | escape }}</span>
+                  {%- if block.settings.link != blank -%}
+                    {{- 'icon-arrow.svg' | inline_asset_content -}}
+                  {%- endif -%}
+                </p>
+              {%- endif -%}
+
+              {%- if block.settings.link != blank -%}
+                </a>
+              {%- endif -%}
             {%- endif -%}
-          </p>
-          {%- if section.blocks.first.settings.link != blank -%}
-            </a>
-          {%- endif -%}
-        {%- endif -%}
+          </div>
+        </div>
       </div>
     {%- elsif section.blocks.size > 1 -%}
-      <slideshow-component
-        class="announcement-bar"
+      <div
+        class="announcement-bar announcement-bar--custom-slider"
         role="region"
         aria-roledescription="{{ 'sections.announcements.carousel' | t }}"
         aria-label="{{ 'sections.announcements.announcement_bar' | t }}"
       >
-        <div class="announcement-bar-slider slider-buttons">
-          <button
-            type="button"
-            class="slider-button slider-button--prev"
-            name="previous"
-            aria-label="{{ 'sections.announcements.previous_announcement' | t }}"
-            aria-controls="Slider-{{ section.id }}"
-          >
-            <span class="svg-wrapper">
-              {{- 'icon-caret.svg' | inline_asset_content -}}
-            </span>
-          </button>
-          <div
-            class="grid grid--1-col slider slider--everywhere"
-            id="Slider-{{ section.id }}"
-            aria-live="polite"
-            aria-atomic="true"
-            data-autoplay="{{ section.settings.auto_rotate }}"
-            data-speed="{{ section.settings.change_slides_speed }}"
-          >
-            {%- for block in section.blocks -%}
-              <div
-                class="slideshow__slide slider__slide grid__item grid--1-col"
-                id="Slide-{{ section.id }}-{{ forloop.index }}"
-                {{ block.shopify_attributes }}
-                role="group"
-                aria-roledescription="{{ 'sections.announcements.announcement' | t }}"
-                aria-label="{{ forloop.index }} {{ 'general.slider.of' | t }} {{ forloop.length }}"
-                tabindex="-1"
-                {%- if block.settings.background_color != blank -%}
-                  style="background-color: {{ block.settings.background_color }};"
-                {%- endif -%}
-              >
+        <div
+          class="announcement-carousel"
+          data-announcement-carousel
+          data-autoplay="true"
+          data-speed="{{ section.settings.change_slides_speed }}"
+          aria-live="polite"
+        >
+          <div class="announcement-carousel__viewport" data-announcement-viewport>
+            <div class="announcement-carousel__track" data-announcement-track>
+              {%- for block in section.blocks -%}
+                {%- liquid
+                  assign desktop_image = block.settings.image_desktop | default: block.settings.image_mobile
+                  assign mobile_image = block.settings.image_mobile | default: block.settings.image_desktop
+                  assign has_image = false
+                  if desktop_image != blank or mobile_image != blank
+                    assign has_image = true
+                  endif
+                  assign announcement_alt = block.settings.image_alt | default: block.settings.text | escape
+                -%}
                 <div
-                  class="announcement-bar__announcement"
-                  role="region"
-                  aria-label="{{ 'sections.header.announcement' | t }}"
+                  class="announcement-carousel__slide{% if forloop.first %} is-active{% endif %}"
+                  id="AnnouncementSlide-{{ section.id }}-{{ forloop.index }}"
+                  data-announcement-slide
+                  data-slide-index="{{ forloop.index0 }}"
+                  {{ block.shopify_attributes }}
+                  role="group"
+                  aria-roledescription="{{ 'sections.announcements.announcement' | t }}"
+                  aria-label="{{ forloop.index }} {{ 'general.slider.of' | t }} {{ forloop.length }}"
+                  aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+                  tabindex="-1"
                 >
-                  {%- if block.settings.text != blank -%}
-                    {%- if block.settings.link != blank -%}
-                      <a
-                        href="{{ block.settings.link }}"
-                        class="announcement-bar__link link link--text focus-inset animate-arrow"
-                      >
-                    {%- endif -%}
-                    <p class="announcement-bar__message h5"
-                       style="{% if block.settings.text_color != blank %}color: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %}font-size: {{ block.settings.font_size }}px;{% endif %}">
-                      <span>{{ block.settings.text | escape }}</span>
-                      {%- if block.settings.link != blank -%}
-                        {{- 'icon-arrow.svg' | inline_asset_content -}}
+                  <div
+                    class="announcement-bar__item{% if has_image %} announcement-bar__item--image{% endif %}"
+                    style="--announcement-image-width-desktop: {{ block.settings.desktop_image_width }}px; --announcement-image-width-mobile: {{ block.settings.mobile_image_width }}px;{% if block.settings.background_color != blank %} --announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
+                  >
+                    <div class="announcement-bar__announcement{% if has_image %} announcement-bar__announcement--image{% endif %}" role="region" aria-label="{{ 'sections.header.announcement' | t }}">
+                      {%- if block.settings.text != blank or has_image -%}
+                        {%- if block.settings.link != blank -%}
+                          <a
+                            href="{{ block.settings.link }}"
+                            class="announcement-bar__link{% if has_image %} announcement-bar__link--image{% else %} link link--text focus-inset animate-arrow{% endif %}"
+                          >
+                        {%- endif -%}
+
+                        {%- if has_image -%}
+                          <div class="announcement-bar__image-container">
+                            {%- if desktop_image != blank -%}
+                              {%- assign desktop_width = block.settings.desktop_image_width | times: 2 | at_most: 3840 -%}
+                              <img
+                                src="{{ desktop_image | image_url: width: desktop_width }}"
+                                alt="{{ announcement_alt }}"
+                                class="announcement-bar__image announcement-bar__image--desktop"
+                                loading="lazy"
+                                width="{{ desktop_image.width }}"
+                                height="{{ desktop_image.height }}"
+                              >
+                            {%- endif -%}
+                            {%- if mobile_image != blank -%}
+                              {%- assign mobile_width = block.settings.mobile_image_width | times: 2 | at_most: 1600 -%}
+                              <img
+                                src="{{ mobile_image | image_url: width: mobile_width }}"
+                                alt="{{ announcement_alt }}"
+                                class="announcement-bar__image announcement-bar__image--mobile"
+                                loading="lazy"
+                                width="{{ mobile_image.width }}"
+                                height="{{ mobile_image.height }}"
+                              >
+                            {%- endif -%}
+                          </div>
+                        {%- else -%}
+                          <p class="announcement-bar__message h5">
+                            <span>{{ block.settings.text | escape }}</span>
+                            {%- if block.settings.link != blank -%}
+                              {{- 'icon-arrow.svg' | inline_asset_content -}}
+                            {%- endif -%}
+                          </p>
+                        {%- endif -%}
+
+                        {%- if block.settings.link != blank -%}
+                          </a>
+                        {%- endif -%}
                       {%- endif -%}
-                    </p>
-                    {%- if block.settings.link != blank -%}
-                      </a>
-                    {%- endif -%}
-                  {%- endif -%}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            {%- endfor -%}
+              {%- endfor -%}
+            </div>
           </div>
-          <button
-            type="button"
-            class="slider-button slider-button--next"
-            name="next"
-            aria-label="{{ 'sections.announcements.next_announcement' | t }}"
-            aria-controls="Slider-{{ section.id }}"
-          >
-            <span class="svg-wrapper">
-              {{- 'icon-caret.svg' | inline_asset_content -}}
-            </span>
-          </button>
         </div>
-      </slideshow-component>
-      {%- if request.design_mode -%}
-        <script src="{{ 'theme-editor.js' | asset_url }}" defer="defer"></script>
-        <style>
-          /* theme editor power preview fix */
-          .announcement-bar-slider .slider__slide[aria-hidden='true'] {
-            visibility: hidden;
+      </div>
+
+      <script>
+        (() => {
+          const root = document.getElementById('AnnouncementBarSection-{{ section.id }}');
+          if (!root) return;
+
+          const carousel = root.querySelector('[data-announcement-carousel]');
+          const viewport = root.querySelector('[data-announcement-viewport]');
+          const track = root.querySelector('[data-announcement-track]');
+          const slides = Array.from(root.querySelectorAll('[data-announcement-slide]'));
+          if (!carousel || !viewport || !track || slides.length < 2) return;
+
+          const autoplayEnabled = carousel.dataset.autoplay === 'true';
+          const autoplaySpeed = Math.max(parseInt(carousel.dataset.speed, 10) || 5, 1) * 1000;
+          const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+          const focusableSelector = 'a, button, input, select, textarea, [tabindex]';
+
+          let activeIndex = Math.max(0, slides.findIndex((slide) => slide.classList.contains('is-active')));
+          let autoplayTimer = null;
+
+          const updateFocusableState = () => {
+            slides.forEach((slide, index) => {
+              const isActive = index === activeIndex;
+              slide.setAttribute('aria-hidden', String(!isActive));
+              slide.querySelectorAll(focusableSelector).forEach((element) => {
+                if (isActive) {
+                  if (element.hasAttribute('data-announcement-tabindex')) {
+                    const savedTabindex = element.getAttribute('data-announcement-tabindex');
+                    if (savedTabindex == '') {
+                      element.removeAttribute('tabindex');
+                    } else {
+                      element.setAttribute('tabindex', savedTabindex);
+                    }
+                    element.removeAttribute('data-announcement-tabindex');
+                  } else if (element.getAttribute('tabindex') === '-1') {
+                    element.removeAttribute('tabindex');
+                  }
+                } else {
+                  if (!element.hasAttribute('data-announcement-tabindex')) {
+                    element.setAttribute(
+                      'data-announcement-tabindex',
+                      element.getAttribute('tabindex') || ''
+                    );
+                  }
+                  element.setAttribute('tabindex', '-1');
+                }
+              });
+            });
+          };
+
+          const updateViewport = () => {
+            const activeSlide = slides[activeIndex];
+            if (!activeSlide) return;
+            viewport.style.height = `${activeSlide.offsetHeight}px`;
+            track.style.transform = `translateY(-${activeSlide.offsetTop}px)`;
+          };
+
+          const stopAutoplay = () => {
+            carousel.setAttribute('aria-live', 'polite');
+            if (autoplayTimer) {
+              window.clearInterval(autoplayTimer);
+              autoplayTimer = null;
+            }
+          };
+
+          const startAutoplay = () => {
+            if (!autoplayEnabled || prefersReducedMotion.matches) return;
+            stopAutoplay();
+            carousel.setAttribute('aria-live', 'off');
+            autoplayTimer = window.setInterval(() => {
+              setActiveSlide((activeIndex + 1) % slides.length);
+            }, autoplaySpeed);
+          };
+
+          const setActiveSlide = (nextIndex) => {
+            activeIndex = nextIndex;
+            slides.forEach((slide, index) => {
+              slide.classList.toggle('is-active', index === activeIndex);
+            });
+            updateFocusableState();
+            window.requestAnimationFrame(updateViewport);
+          };
+
+          const handleResize = () => {
+            window.requestAnimationFrame(updateViewport);
+          };
+
+          window.addEventListener('resize', handleResize);
+
+          root.querySelectorAll('img').forEach((image) => {
+            if (!image.complete) {
+              image.addEventListener('load', handleResize, { once: true });
+            }
+          });
+
+          const handleReducedMotionChange = () => {
+            if (prefersReducedMotion.matches) {
+              stopAutoplay();
+            } else {
+              startAutoplay();
+            }
+            updateViewport();
+          };
+
+          if (typeof prefersReducedMotion.addEventListener === 'function') {
+            prefersReducedMotion.addEventListener('change', handleReducedMotionChange);
+          } else if (typeof prefersReducedMotion.addListener === 'function') {
+            prefersReducedMotion.addListener(handleReducedMotionChange);
           }
-        </style>
-      {%- endif -%}
+
+          document.addEventListener('shopify:block:select', (event) => {
+            const selectedSlide = event.target.closest('[data-announcement-slide]');
+            if (!selectedSlide || !root.contains(selectedSlide)) return;
+            stopAutoplay();
+            setActiveSlide(parseInt(selectedSlide.dataset.slideIndex, 10));
+          });
+
+          document.addEventListener('shopify:block:deselect', (event) => {
+            const deselectedSlide = event.target.closest('[data-announcement-slide]');
+            if (!deselectedSlide || !root.contains(deselectedSlide)) return;
+            startAutoplay();
+          });
+
+          updateFocusableState();
+          updateViewport();
+          window.requestAnimationFrame(updateViewport);
+          startAutoplay();
+        })();
+      </script>
     {%- endif -%}
+
     <div class="localization-wrapper">
       {%- if section.settings.enable_country_selector and localization.available_countries.size > 1 -%}
         <localization-form class="small-hide medium-hide">
@@ -195,13 +522,13 @@
       "unit": "s",
       "label": "t:sections.announcement-bar.settings.change_slides_speed.label",
       "default": 5
-    },    
+    },
     {
       "type": "color_scheme",
       "id": "color_scheme",
       "label": "t:sections.all.colors.label",
       "default": "scheme-4"
-    },  
+    },
     {
       "type": "checkbox",
       "id": "show_line_separator",
@@ -214,8 +541,8 @@
     },
     {
       "type": "paragraph",
-         "content": "t:sections.announcement-bar.settings.paragraph.content"
-    },             
+      "content": "t:sections.announcement-bar.settings.paragraph.content"
+    },
     {
       "type": "checkbox",
       "id": "show_social",
@@ -252,23 +579,63 @@
         {
           "type": "url",
           "id": "link",
-          "label": "t:sections.sections.announcement-bar.blocks.announcement.settings.link.label"
+          "label": "t:sections.announcement-bar.blocks.announcement.settings.link.label"
         },
         {
           "type": "header",
-          "content": "样式设置"
+          "content": "Image settings"
+        },
+        {
+          "type": "image_picker",
+          "id": "image_desktop",
+          "label": "Desktop image"
+        },
+        {
+          "type": "range",
+          "id": "desktop_image_width",
+          "min": 120,
+          "max": 2400,
+          "step": 30,
+          "unit": "px",
+          "label": "Desktop image width",
+          "default": 1200
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "Mobile image"
+        },
+        {
+          "type": "range",
+          "id": "mobile_image_width",
+          "min": 80,
+          "max": 1200,
+          "step": 20,
+          "unit": "px",
+          "label": "Mobile image width",
+          "default": 380
+        },
+        {
+          "type": "text",
+          "id": "image_alt",
+          "label": "Image alt text",
+          "info": "Falls back to the announcement text when left blank."
+        },
+        {
+          "type": "header",
+          "content": "Style settings"
         },
         {
           "type": "color",
           "id": "background_color",
-          "label": "背景颜色",
-          "info": "留空则使用默认颜色"
+          "label": "Background color",
+          "info": "Leave blank to use the section color scheme."
         },
         {
           "type": "color",
           "id": "text_color",
-          "label": "文字颜色",
-          "info": "留空则使用默认颜色"
+          "label": "Text color",
+          "info": "Used for text-only announcements."
         },
         {
           "type": "range",
@@ -277,9 +644,8 @@
           "max": 24,
           "step": 1,
           "unit": "px",
-          "label": "字体大小",
-          "default": 14,
-          "info": "设为14则使用默认大小"
+          "label": "Font size",
+          "default": 14
         }
       ]
     }

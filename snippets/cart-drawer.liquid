@@ -500,7 +500,12 @@
 
         <div class="cart-drawer__footer" {{ block.shopify_attributes }}>
           {%- assign free_shipping_threshold = settings.free_shipping_threshold | times: 100 -%}
-          {%- assign cart_total = cart.total_price -%}
+          {%- assign subtotal_price = 0 -%}
+          {%- for item in cart.items -%}
+            {%- assign item_total = item.original_price | times: item.quantity -%}
+            {%- assign subtotal_price = subtotal_price | plus: item_total -%}
+          {%- endfor -%}
+          {%- assign cart_total = subtotal_price -%}
 
           {%- assign promo_rules_raw = settings.promo_rules | default: '2200-100, 2999-300, 3999-500' -%}
           {%- assign promo_rules = promo_rules_raw | split: ',' -%}
@@ -512,8 +517,8 @@
             <ul class="cart-promo-status__list">
               {%- if free_shipping_threshold > 0 -%}
                 <li class="cart-promo-status__item{% if cart_total >= free_shipping_threshold %} is-complete{% endif %}">
-                  <span class="cart-promo-status__icon{% if cart_total >= free_shipping_threshold %} is-complete{% endif %}">✓</span>
-                  滿 {{ free_shipping_threshold | divided_by: 100 }} 免運費
+                  <span class="cart-promo-status__text">滿 {{ free_shipping_threshold | divided_by: 100 }} 免運費</span>
+                  <span class="cart-promo-status__icon{% if cart_total >= free_shipping_threshold %} is-complete{% endif %}"></span>
                 </li>
               {%- endif -%}
               {%- for rule in promo_rules -%}
@@ -522,8 +527,8 @@
                 {%- assign rule_discount = rule_parts[1] | strip | times: 100 -%}
                 {%- if rule_threshold > 0 -%}
                   <li class="cart-promo-status__item{% if cart_total >= rule_threshold %} is-complete{% endif %}">
-                    <span class="cart-promo-status__icon{% if cart_total >= rule_threshold %} is-complete{% endif %}">✓</span>
-                    滿 {{ rule_threshold | divided_by: 100 }} 現折 {{ rule_discount | divided_by: 100 }}
+                    <span class="cart-promo-status__text">滿 {{ rule_threshold | divided_by: 100 }} 現折 {{ rule_discount | divided_by: 100 }}</span>
+                    <span class="cart-promo-status__icon{% if cart_total >= rule_threshold %} is-complete{% endif %}"></span>
                   </li>
                 {%- endif -%}
               {%- endfor -%}
@@ -582,7 +587,7 @@
             <p class="totals__total-value">{{ cart.total_price | money_with_currency }}</p>
           </div>
 
-          <small class="tax-note caption-large rte">
+          {% comment %} <small class="tax-note caption-large rte">
             {%- if cart.duties_included and cart.taxes_included -%}
               {%- if shop.shipping_policy.body == blank -%}
                 {{ 'sections.cart.duties_and_taxes_included_shipping_at_checkout_without_policy' | t }}
@@ -620,7 +625,7 @@
                 }}
               {%- endif -%}
             {%- endif -%}
-          </small>
+          </small> {% endcomment %}
         </div>
 
         <!-- CTAs -->

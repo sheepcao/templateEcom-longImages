@@ -1464,7 +1464,7 @@
         "type": "number",
         "id": "free_shipping_threshold",
         "label": "Free shipping threshold (in currency, e.g. 1800)",
-        "default": 1800,
+        "default": 1999,
         "info": "Set to 0 to disable free shipping progress"
       },
       {

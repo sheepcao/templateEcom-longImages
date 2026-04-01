@@ -28,14 +28,10 @@
 
 {% liquid
   assign related_collection = article.metafields.custom.related_collection.value
-  
-  assign products_to_display = blank
-  if related_collection != blank
-    assign products_to_display = related_collection.products
-  endif
 %}
 
-{% if section.settings.show_collection and related_collection != blank and products_to_display != blank %}
+{% if section.settings.show_collection and related_collection != blank %}
+  {%- paginate related_collection.products by section.settings.products_per_page -%}
     <div class="page-width article-related-{{ section.id }}">
       {% if section.settings.heading != blank %}
         <h2 class="article-related-{{ section.id }}__heading">
@@ -43,22 +39,31 @@
         </h2>
       {% endif %}
 
-      <div class="article-related-{{ section.id }}__grid">
-        {% for product in products_to_display limit: section.settings.products_to_show %}
-          <div class="article-related-{{ section.id }}__item">
-            {% render 'card-product-coca',
-              card_product: product,
-              media_aspect_ratio: 'square',
-              show_secondary_image: true,
-              show_vendor: false,
-              show_rating: false,
-              show_quick_add: false,
-              show_color_dots: false
-            %}
-          </div>
-        {% endfor %}
-      </div>
+      {%- if related_collection.products.size == 0 -%}
+        <p>{{ 'sections.collection_template.empty' | t }}</p>
+      {%- else -%}
+        <div class="article-related-{{ section.id }}__grid">
+          {%- for product in related_collection.products -%}
+            <div class="article-related-{{ section.id }}__item">
+              {% render 'card-product-coca',
+                card_product: product,
+                media_aspect_ratio: 'square',
+                show_secondary_image: true,
+                show_vendor: false,
+                show_rating: false,
+                show_quick_add: false,
+                show_color_dots: false
+              %}
+            </div>
+          {%- endfor -%}
+        </div>
+
+        {%- if paginate.pages > 1 -%}
+          {% render 'coca-pagination', paginate: paginate %}
+        {%- endif -%}
+      {%- endif -%}
     </div>
+  {%- endpaginate -%}
 {% endif %}
 
 {% schema %}
@@ -79,12 +84,12 @@
     },
     {
       "type": "range",
-      "id": "products_to_show",
-      "min": 2,
-      "max": 12,
-      "step": 1,
-      "default": 8,
-      "label": "Products to show"
+      "id": "products_per_page",
+      "min": 4,
+      "max": 24,
+      "step": 4,
+      "default": 16,
+      "label": "Products per page"
     },
     {
       "type": "select",

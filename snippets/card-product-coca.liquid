@@ -41,41 +41,25 @@
     assign is_ranking_flag = true
   endif
   assign collection_handle = col_handle
+  assign is_sale_flag = false
+  if collection.handle == '热销' or collection_handle == '热销'
+    assign is_sale_flag = true
+  endif
 -%}
-  {%- if wrapper_flag -%}
-    <div class="coca-product-item">
-  {%- endif -%}
-  {%- if product_ref != blank -%}
-    {%- assign show_new_badge = false -%}
-    {%- for tag in product_ref.tags -%}
-      {%- assign normalized_tag = tag | downcase | strip -%}
-      {%- if normalized_tag == 'new' -%}
-        {%- assign show_new_badge = true -%}
-        {%- break -%}
+{%- if wrapper_flag -%}
+  <div class="coca-product-item">
+{%- endif -%}
+{%- if product_ref != blank -%}
+  {%- if is_ranking_flag == false and is_sale_flag -%}
+    <div class="coca-product-card__badges">
+      {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
+        {%- assign price_times_10 = product_ref.price | times: 10 -%}
+        {%- assign price_float = price_times_10 | append: '.0' -%}
+        {%- assign discount = price_float | divided_by: product_ref.compare_at_price | round: 1 -%}
+        <span class="coca-product-card__badge coca-product-card__badge--sale">{{ discount }}折</span>
       {%- endif -%}
-    {%- endfor -%}
-
-    {%- if is_ranking_flag == false -%}
-      <div class="coca-product-card__badges">
-        {%- if show_new_badge -%}
-          <span class="coca-product-card__badge coca-product-card__badge--new">NEW</span>
-        {%- endif -%}
-        {%- if is_ranking_flag == false and product_ref.compare_at_price > product_ref.price and product_ref.available -%}
-          {%- if collection.handle == '热销' or collection_handle == '热销' -%}
-              {%- assign price_times_10 = product_ref.price | times: 10 -%}
-              {%- assign price_float = price_times_10 | append: '.0' -%}
-              {%- assign discount = price_float | divided_by: product_ref.compare_at_price | round: 1 -%}
-              <span class="coca-product-card__badge coca-product-card__badge--sale">{{ discount }}折</span>
-            {% comment %} {%- else -%}
-              SALE {% endcomment %}
-          {%- endif-%}
-        {%- endif -%}
-        {%- unless product_ref.available -%}
-          <span class="coca-product-card__badge coca-product-card__badge--soldout">SOLD OUT</span>
-        {%- endunless -%}
-      </div>
-    {%- endif -%}
-
+    </div>
+  {%- endif -%}
   {%- if collection_title != blank -%}
     <span class="coca-product-card__tag">{{ collection_title | upcase }}</span>
   {%- endif -%}
@@ -106,14 +90,16 @@
           {{ 'product-1' | placeholder_svg_tag: 'coca-product-card__image placeholder-svg' }}
         {%- endif -%}
       </a>
-    </div> 
+    </div>
 
     <div class="coca-product-card__info">
       {%- if is_ranking_flag == true -%}
         <div class="coca-product-card__labelbox--ranking">
-          {% comment %} {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
-            <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
-          {%- endif -%} {% endcomment %}
+          {% comment %}
+            {%- if product_ref.compare_at_price > product_ref.price and product_ref.available -%}
+              <span class="coca-product-card__badge coca-product-card__badge--sale">SALE</span>
+            {%- endif -%}
+          {% endcomment %}
         </div>
       {%- endif -%}
 
@@ -129,7 +115,14 @@
           aria-label="Add to wishlist"
           aria-pressed="false"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor" aria-hidden="true">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.6"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
           </svg>
         </button>
@@ -200,7 +193,11 @@
                 {%- assign swatch_color = raw_color_name -%}
               {%- elsif color_key contains 'black' or color_key contains '黑' -%}
                 {%- assign swatch_color = '#111111' -%}
-              {%- elsif color_key contains 'white' or color_key contains '白' or color_key contains 'ivory' or color_key contains '米白' -%}
+              {%- elsif color_key contains 'white'
+                or color_key contains '白'
+                or color_key contains 'ivory'
+                or color_key contains '米白'
+              -%}
                 {%- assign swatch_color = '#f5f3ef' -%}
               {%- elsif color_key contains 'grey' or color_key contains 'gray' or color_key contains '灰' -%}
                 {%- assign swatch_color = '#9da3ad' -%}
@@ -208,7 +205,11 @@
                 {%- assign swatch_color = '#d5c4ab' -%}
               {%- elsif color_key contains 'brown' or color_key contains '咖' or color_key contains '棕' -%}
                 {%- assign swatch_color = '#7a5a43' -%}
-              {%- elsif color_key contains 'blue' or color_key contains '蓝' or color_key contains '藍' or color_key_compact contains 'navy' -%}
+              {%- elsif color_key contains 'blue'
+                or color_key contains '蓝'
+                or color_key contains '藍'
+                or color_key_compact contains 'navy'
+              -%}
                 {%- assign swatch_color = '#4b668f' -%}
               {%- elsif color_key contains 'green' or color_key contains '绿' or color_key contains '綠' -%}
                 {%- assign swatch_color = '#6f8770' -%}
@@ -231,7 +232,10 @@
             {%- endfor -%}
 
             {%- if total_unique_colors > rendered_count -%}
-              <span class="coca-product-card__color-dot" style="background: linear-gradient(45deg, #999 50%, #fff 50%);"></span>
+              <span
+                class="coca-product-card__color-dot"
+                style="background: linear-gradient(45deg, #999 50%, #fff 50%);"
+              ></span>
             {%- endif -%}
           </div>
         {%- endif -%}
@@ -241,7 +245,11 @@
         <div class="coca-product-card__actions">
           {%- if product_ref.available -%}
             {%- if product_ref.has_only_default_variant -%}
-              {%- assign product_form_id = 'coca-quick-add-' | append: context_section_id | append: '-' | append: product_ref.id -%}
+              {%- assign product_form_id = 'coca-quick-add-'
+                | append: context_section_id
+                | append: '-'
+                | append: product_ref.id
+              -%}
               <product-form class="coca-product-card__form">
                 {%- form 'product',
                   product_ref,
