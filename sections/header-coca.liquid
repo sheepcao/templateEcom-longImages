@@ -201,7 +201,7 @@
       {%- for link in menu.links -%}
         <div class="coca-drawer__category" data-category="{{ link.handle }}">
           {%- if link.links != blank -%}
-            <div class="coca-drawer__category-header" onclick="this.parentElement.classList.toggle('expanded');">
+            <div class="coca-drawer__category-header" onclick="cocaToggleDrawerCategory(this.parentElement);">
               <button type="button" class="coca-drawer__category-title coca-drawer__category-title--button" aria-expanded="false">
                 {{ link.title | escape }}
               </button>
@@ -242,6 +242,24 @@
 </aside>
 
 <script>
+  function cocaToggleDrawerCategory(category) {
+    if (!category) return;
+
+    const submenu = category.querySelector('.coca-drawer__submenu');
+    const titleButton = category.querySelector('.coca-drawer__category-title--button');
+    const nextExpanded = !category.classList.contains('expanded');
+
+    category.classList.toggle('expanded', nextExpanded);
+
+    if (titleButton) {
+      titleButton.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+    }
+
+    if (submenu) {
+      submenu.style.maxHeight = nextExpanded ? `${submenu.scrollHeight}px` : '0px';
+    }
+  }
+
   function cocaOpenDrawer(sectionId) {
     const drawer = sectionId ? document.getElementById('coca-drawer-' + sectionId) : document.querySelector('.coca-drawer');
     const overlay = sectionId ? document.getElementById('coca-drawer-overlay-' + sectionId) : document.querySelector('.coca-drawer-overlay');
@@ -269,21 +287,15 @@
     document.body.style.overflow = '';
   }
 
-  // Update toggle button text based on expanded state
-  document.querySelectorAll('.coca-drawer__category').forEach(category => {
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-          const titleButton = category.querySelector('.coca-drawer__category-title--button');
-          const isExpanded = category.classList.contains('expanded');
-          if (titleButton) {
-            titleButton.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-          }
-        }
-      });
+  function cocaSyncDrawerHeights() {
+    document.querySelectorAll('.coca-drawer__category').forEach((category) => {
+      const submenu = category.querySelector('.coca-drawer__submenu');
+      if (!submenu) return;
+      submenu.style.maxHeight = category.classList.contains('expanded') ? `${submenu.scrollHeight}px` : '0px';
     });
-    observer.observe(category, { attributes: true });
-  });
+  }
+
+  cocaSyncDrawerHeights();
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -333,6 +345,9 @@
       true
     );
   }
+
+  window.addEventListener('resize', cocaSyncDrawerHeights);
+  window.addEventListener('orientationchange', cocaSyncDrawerHeights);
 
   // Mobile floating header on scroll
   (function initCocaMobileFloatingHeader() {

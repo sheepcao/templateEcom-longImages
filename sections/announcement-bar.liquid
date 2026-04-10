@@ -4,6 +4,15 @@
 {%- style -%}
   .announcement-bar-section-{{ section.id }} {
     --announcement-bar-height: 3.8rem;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  .announcement-bar-section-{{ section.id }} .utility-bar__grid--full-width {
+    max-width: none;
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
   }
 
   .announcement-bar-section-{{ section.id }} .announcement-bar--custom-static,
@@ -90,6 +99,7 @@
     height: 100%;
     margin: 0;
     object-fit: cover;
+    object-position: center;
   }
 
   .announcement-bar-section-{{ section.id }} .announcement-bar__image--desktop {
@@ -156,6 +166,14 @@
   if section.blocks.size > 0
     assign announcement_bar = true
   endif
+
+  assign has_image_block = false
+  for block in section.blocks
+    if block.settings.image_desktop != blank or block.settings.image_mobile != blank
+      assign has_image_block = true
+      break
+    endif
+  endfor
 -%}
 
 {% if social_icons %}
@@ -166,9 +184,9 @@
 
 <div
   id="AnnouncementBarSection-{{ section.id }}"
-  class="utility-bar color-{{ section.settings.color_scheme }} gradient announcement-bar-section-{{ section.id }}{% if section.settings.show_line_separator and section.blocks.size > 0 %} utility-bar--bottom-border{% elsif section.settings.show_line_separator and section.settings.show_social and social_icons %} utility-bar--bottom-border-social-only{% endif %}{% if section.settings.enable_country_selector or section.settings.enable_language_selector %} header-localization{% endif %}"
+  class="utility-bar gradient announcement-bar-section-{{ section.id }}{% if section.settings.show_line_separator and section.blocks.size > 0 %} utility-bar--bottom-border{% elsif section.settings.show_line_separator and section.settings.show_social and social_icons %} utility-bar--bottom-border-social-only{% endif %}{% if section.settings.enable_country_selector or section.settings.enable_language_selector %} header-localization{% endif %}"
 >
-  <div class="page-width utility-bar__grid{% if announcement_bar and language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--3-col{% elsif language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--2-col{% endif %}">
+  <div class="{% unless has_image_block %}page-width {% endunless %}utility-bar__grid{% if has_image_block %} utility-bar__grid--full-width{% endif %}{% if announcement_bar and language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--3-col{% elsif language_country_selector or section.settings.show_social and social_icons %} utility-bar__grid--2-col{% endif %}">
     {%- if section.settings.show_social and social_icons -%}
       {%- render 'social-icons' -%}
     {%- endif -%}
@@ -192,7 +210,7 @@
       >
         <div
           class="announcement-bar__item{% if has_image %} announcement-bar__item--image{% endif %}"
-          style="--announcement-image-width-desktop: {{ block.settings.desktop_image_width }}px; --announcement-image-width-mobile: {{ block.settings.mobile_image_width }}px;{% if block.settings.background_color != blank %} --announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
+          style="{% if block.settings.background_color != blank %}--announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
         >
           <div class="announcement-bar__announcement{% if has_image %} announcement-bar__announcement--image{% endif %}" role="region" aria-label="{{ 'sections.header.announcement' | t }}">
             {%- if block.settings.text != blank or has_image -%}
@@ -206,9 +224,8 @@
               {%- if has_image -%}
                 <div class="announcement-bar__image-container">
                   {%- if desktop_image != blank -%}
-                    {%- assign desktop_width = block.settings.desktop_image_width | times: 2 | at_most: 3840 -%}
                     <img
-                      src="{{ desktop_image | image_url: width: desktop_width }}"
+                      src="{{ desktop_image | image_url: width: 3840 }}"
                       alt="{{ announcement_alt }}"
                       class="announcement-bar__image announcement-bar__image--desktop"
                       loading="lazy"
@@ -217,9 +234,8 @@
                     >
                   {%- endif -%}
                   {%- if mobile_image != blank -%}
-                    {%- assign mobile_width = block.settings.mobile_image_width | times: 2 | at_most: 1600 -%}
                     <img
-                      src="{{ mobile_image | image_url: width: mobile_width }}"
+                      src="{{ mobile_image | image_url: width: 1600 }}"
                       alt="{{ announcement_alt }}"
                       class="announcement-bar__image announcement-bar__image--mobile"
                       loading="lazy"
@@ -284,7 +300,7 @@
                 >
                   <div
                     class="announcement-bar__item{% if has_image %} announcement-bar__item--image{% endif %}"
-                    style="--announcement-image-width-desktop: {{ block.settings.desktop_image_width }}px; --announcement-image-width-mobile: {{ block.settings.mobile_image_width }}px;{% if block.settings.background_color != blank %} --announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
+                    style="{% if block.settings.background_color != blank %}--announcement-block-bg: {{ block.settings.background_color }};{% endif %}{% if block.settings.text_color != blank %} --announcement-block-text: {{ block.settings.text_color }};{% endif %}{% if block.settings.font_size > 0 %} --announcement-block-font-size: {{ block.settings.font_size }}px;{% endif %}"
                   >
                     <div class="announcement-bar__announcement{% if has_image %} announcement-bar__announcement--image{% endif %}" role="region" aria-label="{{ 'sections.header.announcement' | t }}">
                       {%- if block.settings.text != blank or has_image -%}
@@ -298,9 +314,8 @@
                         {%- if has_image -%}
                           <div class="announcement-bar__image-container">
                             {%- if desktop_image != blank -%}
-                              {%- assign desktop_width = block.settings.desktop_image_width | times: 2 | at_most: 3840 -%}
                               <img
-                                src="{{ desktop_image | image_url: width: desktop_width }}"
+                                src="{{ desktop_image | image_url: width: 3840 }}"
                                 alt="{{ announcement_alt }}"
                                 class="announcement-bar__image announcement-bar__image--desktop"
                                 loading="lazy"
@@ -309,9 +324,8 @@
                               >
                             {%- endif -%}
                             {%- if mobile_image != blank -%}
-                              {%- assign mobile_width = block.settings.mobile_image_width | times: 2 | at_most: 1600 -%}
                               <img
-                                src="{{ mobile_image | image_url: width: mobile_width }}"
+                                src="{{ mobile_image | image_url: width: 1600 }}"
                                 alt="{{ announcement_alt }}"
                                 class="announcement-bar__image announcement-bar__image--mobile"
                                 loading="lazy"
@@ -591,29 +605,9 @@
           "label": "Desktop image"
         },
         {
-          "type": "range",
-          "id": "desktop_image_width",
-          "min": 120,
-          "max": 2400,
-          "step": 30,
-          "unit": "px",
-          "label": "Desktop image width",
-          "default": 1200
-        },
-        {
           "type": "image_picker",
           "id": "image_mobile",
           "label": "Mobile image"
-        },
-        {
-          "type": "range",
-          "id": "mobile_image_width",
-          "min": 80,
-          "max": 1200,
-          "step": 20,
-          "unit": "px",
-          "label": "Mobile image width",
-          "default": 380
         },
         {
           "type": "text",

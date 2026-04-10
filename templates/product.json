@@ -51,6 +51,30 @@
         "padding_bottom": 20
       }
     },
+    "coca_metafield_carousel_1": {
+      "type": "coca-metafield-carousel",
+      "settings": {
+        "heading": "推薦搭配",
+        "heading_color": "#000000",
+        "metafield_name": "recommended_products",
+        "image_ratio": "portrait",
+        "image_shape": "default",
+        "show_secondary_image": false,
+        "quick_add": "none"
+      }
+    },
+    "coca_metafield_carousel_2": {
+      "type": "coca-metafield-carousel",
+      "settings": {
+        "heading": "相關商品",
+        "heading_color": "#000000",
+        "metafield_name": "similar_products",
+        "image_ratio": "portrait",
+        "image_shape": "default",
+        "show_secondary_image": false,
+        "quick_add": "none"
+      }
+    },
     "coca_hero_slider_yLdhcX": {
       "type": "coca-hero-slider",
       "blocks": {
@@ -100,12 +124,6 @@
         "autoplay_speed": 2
       }
     },
-    "related_products_coca": {
-      "type": "related-products-coca",
-      "settings": {
-        "products_to_show": 10
-      }
-    },
     "coca_recently_viewed": {
       "type": "coca-recently-viewed",
       "settings": {
@@ -119,7 +137,8 @@
   },
   "order": [
     "main",
-    "related_products_coca",
+    "coca_metafield_carousel_1",
+    "coca_metafield_carousel_2",
     "coca_recently_viewed",
     "coca_hero_slider_yLdhcX",
     "1772780080de5e706a"

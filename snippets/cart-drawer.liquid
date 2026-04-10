@@ -512,6 +512,7 @@
 
           {%- assign next_threshold = 0 -%}
           {%- assign remaining = 0 -%}
+          {%- assign next_discount = 0 -%}
 
           <div class="cart-promo-status" aria-label="购物车优惠门槛">
             <ul class="cart-promo-status__list">
@@ -538,14 +539,17 @@
               if free_shipping_threshold > 0 and cart_total < free_shipping_threshold
                 assign next_threshold = free_shipping_threshold
                 assign remaining = free_shipping_threshold | minus: cart_total
+                assign next_discount = 0
               else
                 for rule in promo_rules
                   assign rule_parts = rule | strip | split: '-'
                   assign rule_threshold = rule_parts[0] | strip | times: 100
+                  assign rule_discount = rule_parts[1] | strip | times: 100
                   if rule_threshold > 0 and cart_total < rule_threshold
                     if next_threshold == 0 or rule_threshold < next_threshold
                       assign next_threshold = rule_threshold
                       assign remaining = rule_threshold | minus: cart_total
+                      assign next_discount = rule_discount
                     endif
                   endif
                 endfor
@@ -554,7 +558,11 @@
 
             <p class="cart-promo-status__next">
               {%- if next_threshold > 0 -%}
-                距離下一檔還差 <strong>{{ remaining | money_without_trailing_zeros }}</strong>
+                {%- if next_discount > 0 -%}
+                  再消費<strong> {{ remaining | money_with_currency }}</strong>，即可享<strong> {{ next_discount | money_with_currency }}</strong>折扣
+                {%- else -%}
+                  再消費<strong> {{ remaining | money_with_currency }}</strong>，即可享免運費
+                {%- endif -%}
               {%- else -%}
                 已達最高優惠門檻
               {%- endif -%}

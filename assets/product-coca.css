@@ -521,6 +521,24 @@
   transform: rotate(180deg);
 }
 
+.coca-product__accordion-preview {
+  /* padding: 0 2.8rem 16px 0; */
+  font-size: 13px;
+  color: #666;
+  line-height: 1.8;
+  min-height: calc(13px * 1.8);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+.coca-product__accordion-item.active .coca-product__accordion-preview {
+  display: none;
+}
+
 .coca-product__accordion-body {
   font-size: 13px;
   color: #666;

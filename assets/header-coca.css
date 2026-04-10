@@ -6,6 +6,7 @@
 /* 默认金色背景 */
 .announcement-bar-section .utility-bar {
   background-color: #b8a07a;
+  border: none;
 }
 
 .announcement-bar-section .announcement-bar,
@@ -238,6 +239,15 @@
   pointer-events: none;
 }
 
+.coca-mega-menu::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20px;
+  height: 20px;
+}
+
 .coca-nav__item-wrapper:hover .coca-mega-menu,
 .coca-nav__item-wrapper:focus-within .coca-mega-menu {
   opacity: 1;
@@ -328,14 +338,21 @@
 .coca-drawer {
   position: fixed;
   top: 0;
+  bottom: 0;
   left: 0;
-  width: 320px;
+  width: min(320px, calc(100vw - 2.4rem));
   height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   background: #fff;
   transform: translateX(-100%);
   transition: transform 0.3s ease;
   z-index: 9999;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom, 0);
 }
 
 .coca-drawer.active {
@@ -346,11 +363,12 @@
   position: sticky;
   top: 0;
   background: #fff;
-  padding: 15px;
+  padding: max(15px, env(safe-area-inset-top, 0)) 15px 15px;
   border-bottom: 1px solid #e5e5e5;
   display: flex;
   justify-content: flex-end;
   z-index: 10000;
+  flex: 0 0 auto;
 }
 
 .coca-drawer__close {
@@ -376,6 +394,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  flex: 0 0 auto;
 }
 
 .coca-drawer__btn {
@@ -408,6 +427,11 @@
 /* Drawer Navigation */
 .coca-drawer__nav {
   padding: 0 15px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0));
 }
 
 .coca-drawer__category {
@@ -474,7 +498,7 @@
 }
 
 .coca-drawer__category.expanded .coca-drawer__submenu {
-  max-height: 500px;
+  max-height: none;
 }
 
 .coca-drawer__submenu-list {

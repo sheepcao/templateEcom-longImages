@@ -1475,5 +1475,40 @@
         "info": "Comma separated. Format: threshold-discount (e.g. 2999-300 means spend 2999 get 300 off). Rules should be in ascending order by threshold."
       }
     ]
+  },
+  {
+    "name": "Storefront API",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Used by custom collection/product scripts to resolve variant data from the Storefront API."
+      },
+      {
+        "type": "text",
+        "id": "storefront_api_token",
+        "label": "Storefront public access token",
+        "default": "871137d71922253e9a3f3f20084f16b9",
+        "info": "Paste the public Storefront API token generated from Shopify Headless or your custom app."
+      },
+      {
+        "type": "text",
+        "id": "storefront_api_version",
+        "label": "Storefront API version",
+        "default": "2026-01",
+        "info": "Used for Storefront API requests. Update only if you need a newer supported version."
+      }
+    ]
+  },
+  {
+    "name": "Pin Collection",
+    "settings": [
+      {
+        "type": "text",
+        "id": "pin_collection_handle",
+        "label": "Pin collection handle",
+        "default": "所有商品",
+        "info": "Paste the collection handle to pin."
+      }
+    ]
   }
 ]

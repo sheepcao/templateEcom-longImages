@@ -13,6 +13,104 @@
       padding-bottom: {{ section.settings.padding_bottom }}px;
     }
   }
+
+  .section-{{ section.id }}-padding .coca-collection__products[data-pin-loading='true'] .coca-product-grid,
+  .section-{{ section.id }}-padding .coca-collection__products[data-pin-loading='true'] .coca-pagination-wrapper {
+    display: none;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading {
+    display: block;
+    min-height: 24rem;
+    padding: 0;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading[hidden],
+  .section-{{ section.id }}-padding .coca-product-grid[hidden],
+  .section-{{ section.id }}-padding .coca-pagination-wrapper[hidden] {
+    display: none !important;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__products[data-pin-loading='true'] .coca-collection__pin-loading {
+    padding-top: 0.8rem;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-copy {
+    margin: 0 0 1.6rem;
+    color: #111;
+    font-size: 1.3rem;
+    letter-spacing: 0.06em;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-item {
+    display: block;
+    min-width: 0;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-image,
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-line {
+    display: block;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background: #e3e3e3;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-image::after,
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-line::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 50%, rgba(255, 255, 255, 0) 100%);
+    animation: coca-pin-loading-shimmer 1.2s ease-in-out infinite;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-image {
+    height: 0;
+    padding-top: 133.3334%;
+    margin-bottom: 1.2rem;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-line {
+    height: 1.2rem;
+    border-radius: 999px;
+    margin-bottom: 0.9rem;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-line--title {
+    width: 72%;
+  }
+
+  .section-{{ section.id }}-padding .coca-collection__pin-loading-line--price {
+    width: 40%;
+    margin-bottom: 0;
+  }
+
+  @keyframes coca-pin-loading-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  @media screen and (min-width: 1440px) {
+    .section-{{ section.id }}-padding .coca-collection__pin-loading-list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media screen and (max-width: 989px) {
+    .section-{{ section.id }}-padding .coca-collection__pin-loading-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+  }
 {%- endstyle -%}
 
 <div class="section-{{ section.id }}-padding">
@@ -24,14 +122,117 @@
     {%- endif -%}
     <h1 class="coca-collection__title">{{ section_title | escape }}</h1>
 
+    {%- assign label_filter_sort = section.settings.filter_label_sort | default: '排序方式' -%}
+    {%- assign label_filter_category = section.settings.filter_label_category | default: '類型' -%}
+    {%- assign label_filter_color = section.settings.filter_label_color | default: '顏色' -%}
+    {%- assign label_filter_price = section.settings.filter_label_price | default: '價格' -%}
+
     {%- assign current_collection_handle = collection.handle -%}
     {%- assign current_collection_url = collection.url -%}
     {%- assign current_request_path = request.path | split: '?' | first | split: '#' | first -%}
     {%- assign current_request_path_with_slash = current_request_path | append: '/' -%}
+    {%- assign collection_query_string = request.query_string | default: '' -%}
+    {%- if collection_query_string == blank -%}
+      {%- assign collection_page_url = content_for_header | split: '"pageurl":"' | last | split: '"' | first -%}
+      {%- assign collection_page_url = collection_page_url | replace: '\\u0026', '&' | replace: '\\/', '/' -%}
+      {%- if collection_page_url contains '?' -%}
+        {%- assign collection_query_string = collection_page_url | split: '?' | last -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- assign collection_query_string = collection_query_string | replace: '\u0026', '&' -%}
+    {%- assign collection_pin_page = '1' -%}
+    {%- if collection_query_string contains 'page=' -%}
+      {%- assign collection_pin_page = collection_query_string
+        | split: 'page='
+        | last
+        | split: '&'
+        | first
+        | split: '\u0026'
+        | first
+        | strip
+      -%}
+      {%- if collection_pin_page == blank -%}
+        {%- assign collection_pin_page = '1' -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- assign collection_has_pin_params = false -%}
+    {%- if collection_query_string contains 'pins='
+      or collection_query_string contains 'variants='
+      or collection_query_string contains 'vaints='
+      or collection_query_string contains 'additional='
+    -%}
+      {%- assign collection_has_pin_params = true -%}
+    {%- endif -%}
+    {%- assign collection_pin_loading = false -%}
+    {%- if collection_has_pin_params and collection_pin_page == '1' -%}
+      {%- assign collection_pin_loading = true -%}
+    {%- endif -%}
     {%- assign category_menu = linklists[section.settings.category_menu] -%}
     {%- if category_menu == blank -%}
       {%- assign category_menu = linklists['main-menu'] -%}
     {%- endif -%}
+    {%- capture coca_second_level_menu_groups_json -%}
+      [
+        {%- assign coca_group_sep = '' -%}
+        {%- for root_link in category_menu.links -%}
+          {%- if root_link.links != blank -%}
+            {%- for childlink in root_link.links -%}
+              {%- assign child_collection_handle = '' -%}
+              {%- if childlink.url contains '/collections/' -%}
+                {%- assign child_collection_handle = childlink.url
+                  | split: '/collections/'
+                  | last
+                  | split: '?'
+                  | first
+                  | split: '#'
+                  | first
+                  | downcase
+                -%}
+              {%- endif -%}
+              {%- capture child_member_handles_json -%}
+                [
+                  {%- assign child_member_sep = '' -%}
+                  {%- if child_collection_handle != blank -%}
+                    {{- child_member_sep -}}{{ child_collection_handle | json }}
+                    {%- assign child_member_sep = ',' -%}
+                  {%- endif -%}
+                  {%- if childlink.links != blank -%}
+                    {%- for grandchildlink in childlink.links -%}
+                      {%- if grandchildlink.url contains '/collections/' -%}
+                        {%- assign grandchild_collection_handle = grandchildlink.url
+                          | split: '/collections/'
+                          | last
+                          | split: '?'
+                          | first
+                          | split: '#'
+                          | first
+                          | downcase
+                        -%}
+                        {%- if grandchild_collection_handle != blank -%}
+                          {{- child_member_sep -}}{{ grandchild_collection_handle | json }}
+                          {%- assign child_member_sep = ',' -%}
+                        {%- endif -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+                  {%- endif -%}
+                ]
+              {%- endcapture -%}
+              {%- assign normalized_member_handles = child_member_handles_json | strip | replace: ' ', '' -%}
+              {%- unless normalized_member_handles == '[]' -%}
+                {{- coca_group_sep -}}
+                {
+                  "title": {{ childlink.title | strip | json }},
+                  "groupHandle": {{ child_collection_handle | json }},
+                  "memberHandles": {{ child_member_handles_json | strip }},
+                  "fetchHandles": {{ child_member_handles_json | strip }}
+                }
+                {%- assign coca_group_sep = ',' -%}
+              {%- endunless -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endfor -%}
+      ]
+    {%- endcapture -%}
     {%- assign category_urls = ',' -%}
     {%- assign category_items_count = 0 -%}
     {%- capture category_items_markup -%}
@@ -229,80 +430,27 @@
       {%- endif -%}
     {%- endcapture -%}
 
-    {% comment %} {%- assign color_filter = blank -%}
-    {%- assign size_filter = blank -%}
-    {%- assign price_range_filter = blank -%}
-    {%- assign price_list_filter = blank -%}
-    {%- for filter in collection.filters -%}
-      {%- if filter.type == 'price_range' and price_range_filter == blank -%}
-        {%- assign price_range_filter = filter -%}
-      {%- endif -%}
-      {%- if filter.type == 'list' -%}
-        {%- assign filter_label_downcase = filter.label | downcase -%}
-        {%- assign filter_param_downcase = filter.param_name | downcase -%}
-
-        {%- if price_list_filter == blank -%}
-          {%- assign is_price_filter_candidate = false -%}
-          {%- if filter_label_downcase contains 'price' or filter_param_downcase contains 'price' -%}
-            {%- assign is_price_filter_candidate = true -%}
-          {%- elsif filter.label contains '价格' -%}
-            {%- assign is_price_filter_candidate = true -%}
-          {%- endif -%}
-          {%- if is_price_filter_candidate -%}
-            {%- assign price_list_filter = filter -%}
-          {%- endif -%}
-        {%- endif -%}
-        {%- assign is_color_filter_candidate = false -%}
-        {%- if filter_label_downcase contains 'color' or filter_label_downcase contains 'colour' -%}
-          {%- assign is_color_filter_candidate = true -%}
-        {%- elsif filter.label contains '颜色' or filter.label contains '顏色' -%}
-          {%- assign is_color_filter_candidate = true -%}
-        {%- elsif filter_param_downcase contains 'color' or filter_param_downcase contains 'colour' -%}
-          {%- assign is_color_filter_candidate = true -%}
-        {%- endif -%}
-        {%- if color_filter == blank and is_color_filter_candidate -%}
-          {%- assign color_filter = filter -%}
-        {%- endif -%}
-
-        {% comment %} {%- assign is_size_filter_candidate = false -%}
-        {%- if filter_label_downcase contains 'size' or filter_param_downcase contains 'size' -%}
-          {%- assign is_size_filter_candidate = true -%}
-        {%- elsif filter.label contains '尺码'
-          or filter.label contains '尺碼'
-          or filter.label contains '尺寸'
-          or filter.label contains 'サイズ'
-        -%}
-          {%- assign is_size_filter_candidate = true -%}
-        {%- endif -%}
-        {%- if size_filter == blank and is_size_filter_candidate -%}
-          {%- assign size_filter = filter -%}
-        {%- endif -%} {% endcomment %}
-      {%- endif -%}
-    {%- endfor -%}    {% endcomment %}
-
-    {% comment %} {%- assign has_size_filter_options = false -%}
-    {%- if size_filter != blank and size_filter.values.size > 0 -%}
-      {%- assign has_size_filter_options = true -%}
-    {%- endif -%} {% endcomment %}
-
     <!-- Mobile Filter Bar -->
     <div class="coca-mobile-filter-bar">
       <div class="coca-mobile-filter__list">
-        <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('sort')">SORT</button>
+        <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('sort')">
+          {{ label_filter_sort | escape }}
+        </button>
         {%- if section.settings.show_category_filter and category_items_count > 1 -%}
           <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('category')">
-            CATEGORIES
+            {{ label_filter_category | escape }}
           </button>
         {%- endif -%}
         {%- if section.settings.show_color_filter -%}
-          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('color')">COLOR</button>
+          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('color')">
+            {{ label_filter_color | escape }}
+          </button>
         {%- endif -%}
         {%- if section.settings.show_price_filter -%}
-          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('price')">PRICE</button>
+          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('price')">
+            {{ label_filter_price | escape }}
+          </button>
         {%- endif -%}
-        {% comment %} {%- if section.settings.show_size_filter and has_size_filter_options -%}
-          <button type="button" class="coca-mobile-filter__item" onclick="openMobileFilter('size')">SIZE</button>
-        {%- endif -%} {% endcomment %}
       </div>
     </div>
 
@@ -312,7 +460,7 @@
         <!-- Sort Filter -->
         <div class="coca-filter__section">
           <div class="coca-filter__header" onclick="toggleFilter(this)">
-            <span class="coca-filter__title coca-filter__title--sort">SORT</span>
+            <span class="coca-filter__title coca-filter__title--sort">{{ label_filter_sort | escape }}</span>
             <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
           </div>
           <div class="coca-filter__options">
@@ -337,7 +485,7 @@
         {%- if section.settings.show_category_filter and category_items_count > 1 -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">CATEGORIES</span>
+              <span class="coca-filter__title">{{ label_filter_category | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__category-list">
@@ -350,7 +498,7 @@
         {%- if section.settings.show_price_filter -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">PRICE</span>
+              <span class="coca-filter__title">{{ label_filter_price | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__options coca-filter__price-list">
@@ -380,11 +528,13 @@
         {%- if section.settings.show_color_filter -%}
           <div class="coca-filter__section">
             <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">COLOR</span>
+              <span class="coca-filter__title">{{ label_filter_color | escape }}</span>
               <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
             </div>
             <div class="coca-filter__color-list">
-              {%- assign color_groups_raw = section.settings.color_groups -%}
+              {%- assign color_groups_raw = section.settings.color_groups
+                | default: '白色|#f5f5f5|白色,象牙白,米白色;黑色|#222222|黑色,炭黑色;灰色|#9a9a9a|灰色,麻灰色,烟灰色,浅灰色,银灰色;棕色|#8a6b53|棕色,浅棕色,摩卡色,深棕色,卡其棕色;米色|#ddd2b8|浅米色,米色,深米色,灰米色,燕麦色;绿色|#5b7f58|绿色,卡其绿,浅绿色,薄荷绿,青柠绿,深绿色,橄榄绿;蓝色|#3f64c7|浅蓝色,深蓝色,蓝色,海军蓝,藏青色;紫色|#8c6aa5|浅紫色,紫色,薰衣草色;黄色|#d5b44a|浅黄色,驼色,黄色,金色;粉色|#d99ab2|浅粉色,粉色,烟粉色;红色|#b84a4a|浅红色,樱桃红,红色,栗红色,酒红色;橙色|#e8834a|浅橙色,橙色,砖橙色'
+              -%}
               {%- assign color_groups = color_groups_raw | split: ';' -%}
               {%- for group in color_groups -%}
                 {%- assign group_parts = group | split: '|' -%}
@@ -392,31 +542,12 @@
                 {%- assign group_hex = group_parts[1] -%}
                 {%- assign group_sub_colors = group_parts[2] | split: ',' -%}
                 {%- assign group_active = false -%}
-                {% comment %} {%- assign group_target_url = '' -%}
-                {%- if color_filter != blank -%}
-                  {%- for fv in color_filter.values -%}
-                    {%- assign fv_is_in_group = false -%}
-                    {%- for sub in group_sub_colors -%}
-                      {%- if fv.label == sub -%}
-                        {%- assign fv_is_in_group = true -%}
-                        {%- break -%}
-                      {%- endif -%}
-                    {%- endfor -%}
-                    {%- if fv_is_in_group -%}
-                      {%- if fv.active -%}
-                        {%- assign group_active = true -%}
-                        {%- assign group_target_url = fv.url_to_remove -%}
-                      {%- elsif group_target_url == '' -%}
-                        {%- assign group_target_url = fv.url_to_add -%}
-                      {%- endif -%}
-                      {%- break -%}
-                    {%- endif -%}
-                  {%- endfor -%}
-                {%- endif -%} {% endcomment %}
                 <label class="coca-filter__color-item">
                   <input
                     type="checkbox"
-                    {% if group_active %}checked{% endif %}
+                    {% if group_active %}
+                      checked
+                    {% endif %}
                     {% comment %} data-color-param="{{ color_filter.param_name | default: 'filter.v.option.顏色' }}" {% endcomment %}
                     data-color-value="{{ group_name }}"
                     data-color-subcolors="{{ group_sub_colors | join: ',' | escape }}"
@@ -429,59 +560,50 @@
             </div>
           </div>
         {%- endif -%}
-
-        <!-- Size Filter -->
-        {% comment %} {%- if section.settings.show_size_filter and has_size_filter_options -%}
-          <div class="coca-filter__section">
-            <div class="coca-filter__header" onclick="toggleFilter(this)">
-              <span class="coca-filter__title">SIZE</span>
-              <span class="coca-filter__toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
-            </div>
-            <div class="coca-filter__options coca-filter__size-list">
-              {%- for value in size_filter.values -%}
-                <label class="coca-filter__option">
-                  <input
-                    type="checkbox"
-                    {% if value.active %}
-                      checked
-                    {% endif %}
-                    data-url-add="{{ value.url_to_add }}"
-                    data-url-remove="{{ value.url_to_remove }}"
-                    data-param="{{ size_filter.param_name }}"
-                    data-value="{{ value.value | escape }}"
-                    onchange="cocaApplyListFilter(this)"
-                  >
-                  <span>{{ value.label | escape }}</span>
-                </label>
-              {%- endfor -%}
-            </div>
-          </div>
-        {%- endif -%} {% endcomment %}
       </aside>
 
       <!-- Product Grid -->
-      <div class="coca-collection__products">
+      <div
+        class="coca-collection__products"
+        data-pin-loading="{% if collection_pin_loading %}true{% else %}false{% endif %}"
+        aria-busy="{% if collection_pin_loading %}true{% else %}false{% endif %}"
+      >
         {%- paginate collection.products by section.settings.products_per_page -%}
           {%- if collection.products.size == 0 -%}
             <div class="coca-collection__empty">
               <p>{{ 'sections.collection_template.empty' | t }}</p>
             </div>
           {%- else -%}
-            <div class="coca-product-grid">
+            <div
+              class="coca-collection__pin-loading"
+              {% unless collection_pin_loading %}hidden{% endunless %}
+            >
+              <div class="coca-collection__pin-loading-list">
+                {%- for i in (1..8) -%}
+                  <div class="coca-collection__pin-loading-item">
+                    <div class="coca-collection__pin-loading-image"></div>
+                    <div class="coca-collection__pin-loading-line coca-collection__pin-loading-line--title"></div>
+                    <div class="coca-collection__pin-loading-line coca-collection__pin-loading-line--price"></div>
+                  </div>
+                {%- endfor -%}
+              </div>
+            </div>
+            <div class="coca-product-grid" {% if collection_pin_loading %}hidden{% endif %}>
               {%- for product in collection.products -%}
                 <div
                   class="coca-product-item"
+                  data-handle="{{ product.handle | downcase }}"
                   data-product-id="{{ product.id }}"
-                  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-                  data-handle="{{ product.handle }}"
                 >
-                  {%- render 'card-product-coca', product: product, show_color_dots: false -%}
+                  {%- render 'card-product-coca', product: product, show_color_dots: false, wrapper: false -%}
                 </div>
               {%- endfor -%}
             </div>
             <!-- Pagination -->
             {%- if paginate.pages > 1 -%}
-              {% render 'coca-pagination', paginate: paginate %}
+              <div class="coca-pagination-wrapper" {% if collection_pin_loading %}hidden{% endif %}>
+                {% render 'coca-pagination', paginate: paginate %}
+              </div>
             {%- endif -%}
           {%- endif -%}
         {%- endpaginate -%}
@@ -521,13 +643,14 @@
 </div>
 
 <script>
-  const COCA_SHOP_LOCALE = '{{ request.locale.iso_code }}';
-  const COCA_STOREFRONT_TOKEN = {{ settings.storefront_api_token | json }};
+  const mobileFilterState = {
+    type: '',
+    pendingUrl: '',
+  };
+  const COCA_STOREFRONT_TOKEN = {{ settings.storefront_api_token | default: '' | json }};
+  const COCA_STOREFRONT_API_VERSION = {{ settings.storefront_api_version | default: '2026-01' | json }};
   const COCA_STORE_DOMAIN = {{ shop.permanent_domain | json }};
-
-  console.log(COCA_SHOP_LOCALE);
-  console.log(COCA_STOREFRONT_TOKEN);
-  console.log(COCA_STORE_DOMAIN);
+  const COCA_COLLECTION_HANDLE = {{ collection.handle | default: '' | json }};
 
   function cocaNormalizeCategoryPath(rawUrl) {
     if (!rawUrl) return '';
@@ -647,6 +770,7 @@
     url.searchParams.set('type', 'product');
     url.searchParams.set('options[prefix]', 'last');
     url.searchParams.set('q', query || '');
+    url.searchParams.set('from_collection', '1');
     return url.pathname + (url.search ? url.search : '');
   }
 
@@ -779,10 +903,11 @@
     const body = document.getElementById('mobile-filter-body');
 
     const titles = {
-      sort: 'SORT',
-      category: 'CATEGORIES',
-      price: 'PRICE',
-      color: 'COLOR',
+      sort: {{ label_filter_sort | json }},
+      category: {{ label_filter_category | json }},
+      price: {{ label_filter_price | json }},
+      color: {{ label_filter_color | json }},
+      size: 'SIZE',
     };
 
     title.textContent = titles[type] || 'Filter';
@@ -854,149 +979,550 @@
     );
   }
 
+  function cocaGetCollectionPinsFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const parseList = (...names) => {
+      for (const name of names) {
+        const rawValue = params.get(name);
+        if (!rawValue) continue;
+        return rawValue
+          .split(',')
+          .map((value) => String(value || '').trim())
+          .filter(Boolean);
+      }
+      return [];
+    };
+
+    const pageValue = parseInt(params.get('page') || '1', 10);
+    return {
+      page: Number.isNaN(pageValue) ? 1 : pageValue,
+      pins: parseList('pins'),
+      variants: parseList('variants', 'vaints'),
+      additional: parseList('additional'),
+    };
+  }
+
+  function cocaChunkArray(items, size) {
+    const chunks = [];
+    for (let index = 0; index < items.length; index += size) {
+      chunks.push(items.slice(index, index + size));
+    }
+    return chunks;
+  }
+
+  function cocaLooksLikeVariantId(value) {
+    return /^\d+$/.test(String(value || '').trim());
+  }
+
+  function cocaNormalizeHandle(value) {
+    return String(value || '').trim().toLowerCase();
+  }
+
+  function cocaUniqueHandles(values) {
+    return [...new Set((values || []).map((value) => cocaNormalizeHandle(value)).filter(Boolean))];
+  }
+
+  function cocaLogDuration(label, startTime, extra) {
+    const duration = Math.round((performance.now() - startTime) * 100) / 100;
+    if (extra && typeof extra === 'object') {
+      console.log(`[juli] ${label} took ${duration}ms`, extra);
+      return;
+    }
+    console.log(`[juli] ${label} took ${duration}ms`);
+  }
+
+  async function cocaStorefrontRequest(query, variables) {
+    if (!COCA_STOREFRONT_TOKEN) return null;
+
+    const response = await fetch(`https://${COCA_STORE_DOMAIN}/api/${COCA_STOREFRONT_API_VERSION}/graphql.json`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Shopify-Storefront-Access-Token': COCA_STOREFRONT_TOKEN,
+      },
+      body: JSON.stringify({ query, variables: variables || {} }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Storefront API request failed with status ${response.status}`);
+    }
+
+    const payload = await response.json();
+    if (payload.errors && payload.errors.length) {
+      throw new Error(payload.errors.map((error) => error.message).join('; '));
+    }
+
+    return payload.data || null;
+  }
+
+  async function cocaResolveVariantHandles(variantIds) {
+    const results = new Map();
+    const uniqueVariantIds = [...new Set((variantIds || []).map((variantId) => String(variantId || '').trim()).filter(Boolean))];
+    if (!uniqueVariantIds.length || !COCA_STOREFRONT_TOKEN) return results;
+
+    const query = `
+      query CocaResolveVariants($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          ... on ProductVariant {
+            id
+            product {
+              handle
+            }
+          }
+        }
+      }
+    `;
+
+    for (const chunk of cocaChunkArray(uniqueVariantIds, 50)) {
+      const ids = chunk.map((variantId) => `gid://shopify/ProductVariant/${variantId}`);
+      const data = await cocaStorefrontRequest(query, { ids });
+      const nodes = (data && data.nodes) || [];
+
+      nodes.forEach((node) => {
+        if (!node || !node.id || !node.product || !node.product.handle) return;
+        const variantId = String(node.id).split('/').pop();
+        if (!variantId) return;
+        results.set(String(variantId), {
+          variantId: String(variantId),
+          handle: String(node.product.handle).trim().toLowerCase(),
+        });
+      });
+    }
+
+    return results;
+  }
+
+  function cocaBuildPinnedCardUrl(handle, variantId) {
+    const params = new URLSearchParams();
+    params.set('view', 'coca-pin-card');
+    params.set('show_color_dots', '0');
+    if (variantId) params.set('variant_id', String(variantId));
+    if (COCA_COLLECTION_HANDLE) params.set('collection_handle', String(COCA_COLLECTION_HANDLE));
+    return `/products/${encodeURIComponent(handle)}?${params.toString()}`;
+  }
+
+  async function cocaFetchPinnedCard(item) {
+    const response = await fetch(cocaBuildPinnedCardUrl(item.handle, item.variantId), {
+      credentials: 'same-origin',
+    });
+    if (!response.ok) return null;
+
+    const html = await response.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    let element = doc.querySelector('.coca-product-item');
+
+    if (!element) {
+      const fallbackWrapper = doc.createElement('div');
+      fallbackWrapper.className = 'coca-product-item';
+      while (doc.body.firstChild) {
+        fallbackWrapper.appendChild(doc.body.firstChild);
+      }
+      element = fallbackWrapper.childNodes.length ? fallbackWrapper : null;
+    }
+
+    if (!element) return null;
+
+    let imported = document.importNode(element, true);
+    if (!imported.classList || !imported.classList.contains('coca-product-item')) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'coca-product-item';
+      wrapper.appendChild(imported);
+      imported = wrapper;
+    }
+
+    return imported;
+  }
+
+  function cocaGetFirstUnpinnedGridItem(grid) {
+    return Array.from(grid.children).find((element) => {
+      return element.classList && element.classList.contains('coca-product-item') && !element.dataset.pinSource;
+    }) || null;
+  }
+
+  function cocaSetPinLoadingState(grid, isLoading) {
+    if (!grid) return;
+    const productsContainer = grid.closest('.coca-collection__products');
+    if (!productsContainer) return;
+    const loadingElement = productsContainer.querySelector('.coca-collection__pin-loading');
+    const paginationElement = productsContainer.querySelector('.coca-pagination-wrapper');
+    productsContainer.dataset.pinLoading = isLoading ? 'true' : 'false';
+    productsContainer.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+    if (loadingElement) loadingElement.hidden = !isLoading;
+    grid.hidden = isLoading;
+    if (paginationElement) paginationElement.hidden = isLoading;
+  }
+
+  function cocaResolveCollectionHandlesFromMetafield(metafield) {
+    if (!metafield) return [];
+
+    const handles = [];
+    const pushHandle = (value) => {
+      const normalized = cocaNormalizeHandle(value);
+      if (normalized) handles.push(normalized);
+    };
+
+    if (metafield.reference && metafield.reference.handle) {
+      pushHandle(metafield.reference.handle);
+    }
+
+    if (metafield.references && Array.isArray(metafield.references.nodes)) {
+      metafield.references.nodes.forEach((node) => {
+        if (node && node.handle) pushHandle(node.handle);
+      });
+    }
+
+    if (metafield.value) {
+      const rawValue = String(metafield.value).trim();
+      if (rawValue) {
+        rawValue.split(',').forEach((part) => {
+          const trimmed = String(part || '').trim();
+          if (!trimmed) return;
+
+          if (trimmed.includes('/')) {
+            pushHandle(trimmed.split('/').pop());
+            return;
+          }
+
+          if (trimmed.startsWith('gid://shopify/Collection/')) return;
+          pushHandle(trimmed);
+        });
+      }
+    }
+
+    return cocaUniqueHandles(handles);
+  }
+
+  async function cocaResolveProductCategoryHandles(productHandle) {
+    const normalizedHandle = cocaNormalizeHandle(productHandle);
+    if (!normalizedHandle || !COCA_STOREFRONT_TOKEN) return [];
+
+    window.__cocaProductCategoryHandlesCache = window.__cocaProductCategoryHandlesCache || new Map();
+    if (window.__cocaProductCategoryHandlesCache.has(normalizedHandle)) {
+      return window.__cocaProductCategoryHandlesCache.get(normalizedHandle);
+    }
+
+    const query = `
+      query CocaProductCategories($handle: String!) {
+        product(handle: $handle) {
+          secondCategory: metafield(namespace: "custom", key: "second-category") {
+            type
+            value
+            reference {
+              ... on Collection {
+                handle
+              }
+            }
+            references(first: 20) {
+              nodes {
+                ... on Collection {
+                  handle
+                }
+              }
+            }
+          }
+          firstCategory: metafield(namespace: "custom", key: "first-category") {
+            type
+            value
+            reference {
+              ... on Collection {
+                handle
+              }
+            }
+            references(first: 20) {
+              nodes {
+                ... on Collection {
+                  handle
+                }
+              }
+            }
+          }
+          collections(first: 50) {
+            nodes {
+              handle
+            }
+          }
+        }
+      }
+    `;
+
+    const data = await cocaStorefrontRequest(query, { handle: normalizedHandle });
+    const product = (data || {}).product || {};
+    const result = {
+      secondCategoryHandles: cocaResolveCollectionHandlesFromMetafield(product.secondCategory),
+      firstCategoryHandles: cocaResolveCollectionHandlesFromMetafield(product.firstCategory),
+      seriesCollectionHandles: cocaUniqueHandles(
+        ((product.collections || {}).nodes || []).map((node) => node && node.handle)
+      ),
+    };
+
+    window.__cocaProductCategoryHandlesCache.set(normalizedHandle, result);
+    return result;
+  }
+
+  async function cocaFetchCollectionProductHandles(collectionHandle) {
+    const normalizedCollectionHandle = cocaNormalizeHandle(collectionHandle);
+    if (!normalizedCollectionHandle || !COCA_STOREFRONT_TOKEN) return [];
+
+    window.__cocaCollectionProductHandlesCache = window.__cocaCollectionProductHandlesCache || new Map();
+    if (window.__cocaCollectionProductHandlesCache.has(normalizedCollectionHandle)) {
+      return window.__cocaCollectionProductHandlesCache.get(normalizedCollectionHandle);
+    }
+
+    const query = `
+      query CocaCollectionProducts($handle: String!) {
+        collection(handle: $handle) {
+          products(first: 100, sortKey: CREATED, reverse: true) {
+            nodes {
+              handle
+            }
+          }
+        }
+      }
+    `;
+
+    const data = await cocaStorefrontRequest(query, { handle: normalizedCollectionHandle });
+    const handles = cocaUniqueHandles(
+      (((data || {}).collection || {}).products || {}).nodes
+        ? data.collection.products.nodes.map((node) => node && node.handle)
+        : []
+    );
+
+    window.__cocaCollectionProductHandlesCache.set(normalizedCollectionHandle, handles);
+    return handles;
+  }
+
+  function cocaPickRandomUnusedHandle(candidateHandles, anchorHandle, usedHandles) {
+    const normalizedAnchorHandle = cocaNormalizeHandle(anchorHandle);
+    const candidates = cocaUniqueHandles(candidateHandles).filter((handle) => {
+      return handle && handle !== normalizedAnchorHandle && !usedHandles.has(handle);
+    });
+
+    if (!candidates.length) return '';
+    const randomIndex = Math.floor(Math.random() * candidates.length);
+    return candidates[randomIndex] || '';
+  }
+
+  async function cocaGetSecondLevelAdditionalHandle(anchorHandle, usedHandles) {
+    const normalizedAnchorHandle = cocaNormalizeHandle(anchorHandle);
+    if (!normalizedAnchorHandle || !COCA_STOREFRONT_TOKEN) return '';
+
+    const categories = await cocaResolveProductCategoryHandles(normalizedAnchorHandle);
+    const secondCategoryHandles = cocaUniqueHandles(categories && categories.secondCategoryHandles);
+    const firstCategoryHandles = cocaUniqueHandles(categories && categories.firstCategoryHandles);
+    const seriesCollectionHandles = cocaUniqueHandles(categories && categories.seriesCollectionHandles);
+
+    for (const collectionHandle of secondCategoryHandles) {
+      const productHandles = await cocaFetchCollectionProductHandles(collectionHandle);
+      const candidate = cocaPickRandomUnusedHandle(productHandles, normalizedAnchorHandle, usedHandles);
+      if (candidate) return candidate;
+    }
+
+    for (const collectionHandle of firstCategoryHandles) {
+      const productHandles = await cocaFetchCollectionProductHandles(collectionHandle);
+      const candidate = cocaPickRandomUnusedHandle(productHandles, normalizedAnchorHandle, usedHandles);
+      if (candidate) return candidate;
+    }
+
+    const excludedSeriesHandles = new Set([...secondCategoryHandles, ...firstCategoryHandles]);
+    for (const collectionHandle of seriesCollectionHandles) {
+      if (excludedSeriesHandles.has(collectionHandle)) continue;
+      const productHandles = await cocaFetchCollectionProductHandles(collectionHandle);
+      const candidate = cocaPickRandomUnusedHandle(productHandles, normalizedAnchorHandle, usedHandles);
+      if (candidate) return candidate;
+    }
+
+    return '';
+  }
+
+  async function cocaMaterializePinnedCard(grid, item) {
+    const existingItems = Array.from(grid.querySelectorAll('.coca-product-item[data-handle]')).filter((element) => {
+      return String(element.dataset.handle || '').trim().toLowerCase() === item.handle && !element.dataset.pinSource;
+    });
+
+    let card = null;
+    try {
+      card = await cocaFetchPinnedCard(item);
+    } catch (error) {
+      card = null;
+    }
+
+    if (card) {
+      existingItems.forEach((element) => element.remove());
+    } else if (existingItems.length) {
+      card = existingItems[0];
+      existingItems.slice(1).forEach((element) => element.remove());
+    }
+
+    if (!card) return null;
+
+    card.dataset.handle = item.handle;
+    card.dataset.pinSource = item.source;
+    card.dataset.pinKey = item.key;
+    if (item.variantId) {
+      card.dataset.variantId = String(item.variantId);
+    } else {
+      delete card.dataset.variantId;
+    }
+
+    return card;
+  }
+
+  async function cocaInsertPinnedProducts() {
+    const config = cocaGetCollectionPinsFromUrl();
+    const grid = document.querySelector('.coca-product-grid');
+    if (!grid) return;
+
+    if (config.page !== 1 || (!config.pins.length && !config.variants.length && !config.additional.length)) {
+      cocaSetPinLoadingState(grid, false);
+      return;
+    }
+
+    const runKey = `${window.location.pathname}${window.location.search}`;
+    if (window.__cocaPinnedInsertDoneKey === runKey || window.__cocaPinnedInsertRunning) return;
+    window.__cocaPinnedInsertRunning = true;
+    cocaSetPinLoadingState(grid, true);
+
+    try {
+      const needsStorefrontResolution = config.variants.length || config.additional.length;
+      if (needsStorefrontResolution && !COCA_STOREFRONT_TOKEN) {
+        console.warn('Storefront API token is missing. Variant-based pins/additional items cannot be resolved.');
+      }
+
+      const variantMap = await cocaResolveVariantHandles(config.variants);
+      const usedHandles = new Set();
+      const primaryItems = [];
+      const anchorHandleMap = new Map();
+      const seenPinHandles = new Set();
+      const seenVariantIds = new Set();
+
+      config.pins.forEach((handleValue) => {
+        const handle = String(handleValue || '').trim().toLowerCase();
+        if (!handle) return;
+        anchorHandleMap.set(handle, handle);
+        if (seenPinHandles.has(handle)) return;
+        seenPinHandles.add(handle);
+        usedHandles.add(handle);
+        primaryItems.push({
+          key: handle,
+          handle,
+          variantId: '',
+          source: 'pin',
+        });
+      });
+
+      config.variants.forEach((variantIdValue) => {
+        const variantId = String(variantIdValue || '').trim();
+        const resolved = variantMap.get(variantId);
+        if (!variantId || !resolved || !resolved.handle) return;
+
+        anchorHandleMap.set(variantId, resolved.handle);
+        if (seenVariantIds.has(variantId)) return;
+        seenVariantIds.add(variantId);
+        usedHandles.add(resolved.handle);
+        primaryItems.push({
+          key: variantId,
+          handle: resolved.handle,
+          variantId,
+          source: 'variant',
+        });
+      });
+
+      const anchorTargets = new Map();
+      const insertionPoints = new Map();
+      const pinnedInsertStart = performance.now();
+      let pinnedInsertedCount = 0;
+      try {
+        for (const item of primaryItems) {
+          const card = await cocaMaterializePinnedCard(grid, item);
+          if (!card) continue;
+
+          const currentAnchor = cocaGetFirstUnpinnedGridItem(grid);
+          if (currentAnchor) {
+            grid.insertBefore(card, currentAnchor);
+          } else {
+            grid.appendChild(card);
+          }
+
+          pinnedInsertedCount += 1;
+          anchorTargets.set(item.key, card);
+          anchorTargets.set(item.handle, card);
+          insertionPoints.set(item.key, card);
+          insertionPoints.set(item.handle, card);
+        }
+      } finally {
+        cocaLogDuration('pinned insert', pinnedInsertStart, {
+          requested: primaryItems.length,
+          inserted: pinnedInsertedCount,
+        });
+      }
+
+      anchorHandleMap.forEach((handle, key) => {
+        if (!anchorTargets.has(key) && anchorTargets.has(handle)) {
+          anchorTargets.set(key, anchorTargets.get(handle));
+        }
+        if (!insertionPoints.has(key) && insertionPoints.has(handle)) {
+          insertionPoints.set(key, insertionPoints.get(handle));
+        }
+      });
+
+      const additionalInsertStart = performance.now();
+      let additionalInsertedCount = 0;
+      try {
+        for (const additionalValue of config.additional) {
+          const additionalKey = String(additionalValue || '').trim().toLowerCase();
+          if (!additionalKey) continue;
+
+          const anchorHandle =
+            anchorHandleMap.get(additionalKey)
+            || (anchorTargets.has(additionalKey) ? additionalKey : '');
+          const anchorElement = anchorTargets.get(additionalKey) || anchorTargets.get(anchorHandle);
+          const insertionPoint = insertionPoints.get(additionalKey) || insertionPoints.get(anchorHandle) || anchorElement;
+          if (!anchorHandle || !anchorElement || !insertionPoint) continue;
+
+          const relatedHandle = await cocaGetSecondLevelAdditionalHandle(anchorHandle, usedHandles);
+          if (!relatedHandle) continue;
+
+          const card = await cocaMaterializePinnedCard(grid, {
+            key: `additional:${additionalKey}`,
+            handle: relatedHandle,
+            variantId: '',
+            source: 'additional',
+          });
+          if (!card) continue;
+
+          if (insertionPoint.nextSibling) {
+            grid.insertBefore(card, insertionPoint.nextSibling);
+          } else {
+            grid.appendChild(card);
+          }
+
+          additionalInsertedCount += 1;
+          usedHandles.add(relatedHandle);
+          insertionPoints.set(additionalKey, card);
+          if (anchorHandle) {
+            insertionPoints.set(anchorHandle, card);
+          }
+        }
+      } finally {
+        cocaLogDuration('additional insert', additionalInsertStart, {
+          requested: config.additional.length,
+          inserted: additionalInsertedCount,
+        });
+      }
+
+      window.__cocaPinnedInsertDoneKey = runKey;
+    } catch (error) {
+      console.error('Failed to insert collection pinned products:', error);
+    } finally {
+      cocaSetPinLoadingState(grid, false);
+      window.__cocaPinnedInsertRunning = false;
+    }
+  }
+
   function cocaSyncAllFiltersFromUrl() {
     cocaSyncCategoryCheckedFromUrl();
     cocaSyncPriceCheckedFromUrl();
     cocaSyncColorCheckedFromUrl();
-  }
-
-  function cocaGetPinnedHandlesFromUrl() {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const pinsValue = params.get('pins') || '';
-      const variantsValue = params.get('variants') || '';
-
-      const handles = pinsValue
-        .split(',')
-        .map((v) => (v || '').trim())
-        .filter(Boolean);
-
-      const variantIds = variantsValue
-        .split(',')
-        .map((v) => (v || '').trim())
-        .filter(Boolean);
-
-      return { handles, variantIds };
-    } catch (e) {
-      return { handles: [], variantIds: [] };
-    }
-  }
-
-  async function cocaResolveVariantToHandle(variantId) {
-    try {
-      console.log(variantId);
-      console.log(COCA_SHOP_LOCALE);
-      console.log(COCA_STOREFRONT_TOKEN);
-      if (!COCA_STOREFRONT_TOKEN) {
-        console.warn('Storefront API Token 未配置，请在主题设置中添加');
-        return null;
-      }
-
-      const gid = `gid://shopify/ProductVariant/${variantId}`;
-      const query = `
-        query($id: ID!) {
-          node(id: $id) {
-            ... on ProductVariant {
-              product {
-                handle
-              }
-            }
-          }
-        }
-      `;
-
-      const res = await fetch(`https://${COCA_STORE_DOMAIN}/api/2024-01/graphql.json`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Shopify-Storefront-Access-Token': COCA_STOREFRONT_TOKEN
-        },
-        body: JSON.stringify({
-          query: query,
-          variables: { id: gid }
-        })
-      });
-
-      console.log(res);
-
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data?.data?.node?.product?.handle || null;
-    } catch (e) {
-      console.error('Storefront API error:', e);
-      return null;
-    }
-  }
-
-  async function cocaInsertPinnedProducts(options = {}) {
-    const force = Boolean(options && options.force);
-
-    const { handles: urlHandles, variantIds } = cocaGetPinnedHandlesFromUrl();
-    
-    const handles = [...urlHandles];
-    
-    if (variantIds.length) {
-      const resolvedHandles = await Promise.all(
-        variantIds.map((vid) => cocaResolveVariantToHandle(vid))
-      );
-      resolvedHandles.forEach((h) => {
-        if (h && !handles.includes(h)) handles.push(h);
-      });
-    }
-
-    if (!handles.length) return;
-
-    const grid = document.querySelector('.coca-product-grid');
-    if (!grid) return;
-
-    const runKey = window.location.href;
-    if (!force && window.__cocaPinnedInsertDoneKey === runKey) return;
-    if (window.__cocaPinnedInsertRunning) return;
-
-    window.__cocaPinnedInsertRunning = true;
-
-    const firstItem = () => grid.querySelector('.coca-product-item');
-    
-    try {
-      for (let i = handles.length - 1; i >= 0; i -= 1) {
-        const handle = String(handles[i] || '').trim();
-        if (!handle) continue;
-
-        const selector = `.coca-product-item[data-handle="${CSS.escape(handle)}"]`;
-        const matches = Array.from(grid.querySelectorAll(selector));
-        if (matches.length) {
-          const keep = matches[0];
-          const anchor = firstItem();
-          if (anchor) grid.insertBefore(keep, anchor);
-          for (let j = 1; j < matches.length; j += 1) {
-            matches[j].remove(); 
-          }
-          continue;
-        }
-        
-        let html = '';
-        try {
-          const url = `/products/${encodeURIComponent(handle)}?view=coca-pin-card`;
-          const res = await fetch(url, { credentials: 'same-origin' });
-          if (!res.ok) continue;
-          html = await res.text();
-        } catch (e) {
-          continue;
-        }
-
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const el = doc.querySelector('.coca-product-item');
-        if (!el) continue;
-
-        const imported = document.importNode(el, true);
-        const anchor = firstItem();
-        if (anchor) grid.insertBefore(imported, anchor);
-        else grid.appendChild(imported);
-      }
-    } finally {
-      window.__cocaPinnedInsertRunning = false;
-      if (!force) window.__cocaPinnedInsertDoneKey = runKey;
-    }
   }
 
   cocaSyncAllFiltersFromUrl();
@@ -1013,8 +1539,6 @@
 
     // `pageshow` also fires on first load; only re-run on bfcache back/forward restores.
     const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation') || [])[0];
-    const isBackForward = event && event.persisted || (nav && nav.type === 'back_forward');
-    if (isBackForward) cocaInsertPinnedProducts({ force: true });
   });
 
   // Prevent "checked" flash on back navigation by clearing state before bfcache snapshot.
@@ -1050,6 +1574,34 @@
       "id": "show_category_filter",
       "default": true,
       "label": "Show category filter"
+    },
+    {
+      "type": "header",
+      "content": "Filter button labels"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_sort",
+      "label": "Sort label",
+      "default": "排序方式"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_category",
+      "label": "Category label",
+      "default": "類型"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_color",
+      "label": "Color label",
+      "default": "顏色"
+    },
+    {
+      "type": "text",
+      "id": "filter_label_price",
+      "label": "Price label",
+      "default": "價格"
     },
     {
       "type": "link_list",

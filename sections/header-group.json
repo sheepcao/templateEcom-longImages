@@ -14,31 +14,38 @@
     "announcement-bar": {
       "type": "announcement-bar",
       "blocks": {
-        "announcement-bar-0": {
-          "type": "announcement",
-          "settings": {
-            "text": "Free shipping on orders over $99.",
-            "link": "",
-            "background_color": "",
-            "text_color": "",
-            "font_size": 14
-          }
-        },
-        "announcement-bar-1": {
-          "type": "announcement",
-          "settings": {
-            "text": "New arrivals just landed this week.",
-            "link": "",
-            "background_color": "",
-            "text_color": "",
-            "font_size": 14
-          }
-        },
         "announcement-bar-2": {
           "type": "announcement",
           "settings": {
             "text": "Members get early access to limited drops.",
             "link": "",
+            "image_alt": "",
+            "background_color": "",
+            "text_color": "",
+            "font_size": 14
+          }
+        },
+        "announcement_zmp9tD": {
+          "type": "announcement",
+          "settings": {
+            "text": "歡迎來到我們的商店",
+            "link": "",
+            "image_desktop": "shopify://shop_images/67bc48bdea4ca105340666.gif",
+            "image_mobile": "shopify://shop_images/67b7df1fd2f3f588585234.gif",
+            "image_alt": "",
+            "background_color": "",
+            "text_color": "",
+            "font_size": 14
+          }
+        },
+        "announcement_X67GKQ": {
+          "type": "announcement",
+          "settings": {
+            "text": "歡迎來到我們的商店",
+            "link": "",
+            "image_desktop": "shopify://shop_images/67035564be696315193279.webp",
+            "image_mobile": "shopify://shop_images/6703551744340397366101.webp",
+            "image_alt": "",
             "background_color": "",
             "text_color": "",
             "font_size": 14
@@ -46,9 +53,9 @@
         }
       },
       "block_order": [
-        "announcement-bar-0",
-        "announcement-bar-1",
-        "announcement-bar-2"
+        "announcement-bar-2",
+        "announcement_zmp9tD",
+        "announcement_X67GKQ"
       ],
       "settings": {
         "auto_rotate": true,
@@ -63,10 +70,6 @@
     "header": {
       "type": "header-coca",
       "settings": {
-        "logo_width": 120,
-        "logo_height": 40,
-        "logo_width_mobile": 100,
-        "logo_height_mobile": 30,
         "menu": "main-menu",
         "search_placeholder": "Search by keyword",
         "search_fields": "title,product_type,vendor,tag,variants.title",

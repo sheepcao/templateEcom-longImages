@@ -15,10 +15,11 @@
   - show_quick_add: Boolean (optional, true => standard)
   - section_id: String (optional)
   - col_handle: String(optional)
+  - variant_id: Variant id (optional)
 {%- endcomment -%}
 
 {%- liquid
-  assign product_ref = product | default: card_product | default: product_card_product
+  assign product_ref = card_product | default: product_card_product | default: product
   assign wrapper_flag = wrapper
   if wrapper_flag == blank
     assign wrapper_flag = true
@@ -45,6 +46,46 @@
   if collection.handle == '热销' or collection_handle == '热销'
     assign is_sale_flag = true
   endif
+  assign selected_variant = blank
+  assign selected_variant_id_key = variant_id | append: ''
+  if product_ref != blank and variant_id != blank and selected_variant_id_key != blank
+    for variant in product_ref.variants
+      assign variant_id_key = variant.id | append: ''
+      if variant_id_key == selected_variant_id_key
+        assign selected_variant = variant
+        break
+      endif
+    endfor
+  endif
+  assign primary_image = product_ref.featured_image
+  if selected_variant != blank
+    if selected_variant.featured_media != blank
+      assign primary_image = selected_variant.featured_media.preview_image
+    elsif selected_variant.image != blank
+      assign primary_image = selected_variant.image
+    endif
+  endif
+  assign secondary_media = blank
+  if show_secondary_image and product_ref != blank
+    for media in product_ref.media
+      assign media_preview_id = media.preview_image.id | default: media.id
+      assign primary_image_id = primary_image.id
+      if primary_image_id != blank and media_preview_id == primary_image_id
+        continue
+      endif
+      assign secondary_media = media
+      break
+    endfor
+  endif
+
+  assign product_card_url = product_ref.url
+  if selected_variant_id_key != blank
+    if product_card_url contains '?'
+      assign product_card_url = product_card_url | append: '&variant_id=' | append: selected_variant_id_key
+    else
+      assign product_card_url = product_card_url | append: '?variant_id=' | append: selected_variant_id_key
+    endif
+  endif
 -%}
 {%- if wrapper_flag -%}
   <div class="coca-product-item">
@@ -66,20 +107,20 @@
 
   <div class="coca-product-card">
     <div class="coca-product-card__image-wrapper">
-      <a href="{{ product_ref.url }}">
-        {%- if product_ref.featured_image -%}
+      <a href="{{ product_card_url }}">
+        {%- if primary_image -%}
           <img
-            src="{{ product_ref.featured_image | image_url: width: 400 }}"
-            alt="{{ product_ref.featured_image.alt | escape }}"
+            src="{{ primary_image | image_url: width: 400 }}"
+            alt="{{ primary_image.alt | escape }}"
             class="coca-product-card__image coca-product-card__image--primary"
             loading="lazy"
             width="300"
             height="400"
           >
-          {%- if show_secondary_image and product_ref.media[1] != null -%}
+          {%- if show_secondary_image and secondary_media != blank -%}
             <img
-              src="{{ product_ref.media[1] | image_url: width: 400 }}"
-              alt="{{ product_ref.media[1].alt | escape }}"
+              src="{{ secondary_media | image_url: width: 400 }}"
+              alt="{{ secondary_media.alt | escape }}"
               class="coca-product-card__image coca-product-card__image--secondary"
               loading="lazy"
               width="300"
@@ -105,7 +146,7 @@
 
       <div class="coca-product-card__heading">
         <h3 class="coca-product-card__name">
-          <a href="{{ product_ref.url }}">{{ product_ref.title | escape }}</a>
+          <a href="{{ product_card_url }}">{{ product_ref.title | escape }}</a>
         </h3>
         <button
           type="button"
@@ -272,7 +313,7 @@
                 {%- endform -%}
               </product-form>
             {%- else -%}
-              <a class="coca-product-card__quick-add coca-product-card__quick-add--link" href="{{ product_ref.url }}">
+              <a class="coca-product-card__quick-add coca-product-card__quick-add--link" href="{{ product_card_url }}">
                 {{ 'products.product.choose_options' | t }}
               </a>
             {%- endif -%}

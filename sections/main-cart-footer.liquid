@@ -201,6 +201,7 @@
                     
                     assign next_threshold = 0
                     assign remaining_cents = 0
+                    assign next_discount_cents = 0
                   -%}
 
                   <div class="cart-promo-status" aria-label="购物车优惠门槛">
@@ -228,14 +229,17 @@
                       if free_shipping_threshold > 0 and cart_total_cents < free_shipping_threshold
                         assign next_threshold = free_shipping_threshold
                         assign remaining_cents = free_shipping_threshold | minus: cart_total_cents
+                        assign next_discount_cents = 0
                       else
                         for rule in promo_rules
                           assign rule_parts = rule | strip | split: '-'
                           assign rule_threshold = rule_parts[0] | strip | times: 100
+                          assign rule_discount = rule_parts[1] | strip | times: 100
                           if rule_threshold > 0 and cart_total_cents < rule_threshold
                             if next_threshold == 0 or rule_threshold < next_threshold
                               assign next_threshold = rule_threshold
                               assign remaining_cents = rule_threshold | minus: cart_total_cents
+                              assign next_discount_cents = rule_discount
                             endif
                           endif
                         endfor
@@ -244,7 +248,11 @@
 
                     <p class="cart-promo-status__next">
                       {%- if next_threshold > 0 -%}
-                        距離下一檔還差 <strong>{{ remaining_cents | money_without_trailing_zeros }}</strong>
+                        {%- if next_discount_cents > 0 -%}
+                          再消費<strong> {{ remaining_cents | money_with_currency }}</strong>，即可享<strong> {{ next_discount_cents | money_with_currency }}</strong>折扣
+                        {%- else -%}
+                          再消費<strong> {{ remaining_cents | money_with_currency }}</strong>，即可享免運費
+                        {%- endif -%}
                       {%- else -%}
                         已達最高優惠門檻
                       {%- endif -%}

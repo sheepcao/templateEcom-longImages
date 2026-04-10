@@ -1,4 +1,52 @@
 {%- layout none -%}
+{%- liquid
+  assign requested_variant_id = ''
+  assign requested_collection_handle = ''
+  assign show_color_dots_flag = true
+  assign product_qs = request.query_string | default: ''
+
+  if product_qs == blank
+    assign page_url = content_for_header | split: '"pageurl":"' | last | split: '"' | first
+    assign page_url = page_url | replace: '\\u0026', '&' | replace: '\\/', '/'
+    if page_url contains '?'
+      assign product_qs = page_url | split: '?' | last
+    endif
+  endif
+
+  if product_qs != blank
+    assign product_qs = product_qs | replace: '\u0026', '&'
+
+    if product_qs contains 'variant_id='
+      assign requested_variant_id = product_qs | split: 'variant_id=' | last
+      assign requested_variant_id = requested_variant_id | split: '&' | first
+      assign requested_variant_id = requested_variant_id | split: '\u0026' | first
+      assign requested_variant_id = requested_variant_id | strip
+    endif
+
+    if product_qs contains 'show_color_dots='
+      assign show_color_dots_value = product_qs | split: 'show_color_dots=' | last
+      assign show_color_dots_value = show_color_dots_value | split: '&' | first
+      assign show_color_dots_value = show_color_dots_value | split: '\u0026' | first | strip | downcase
+      if show_color_dots_value == '0' or show_color_dots_value == 'false'
+        assign show_color_dots_flag = false
+      endif
+    endif
+
+    if product_qs contains 'collection_handle='
+      assign requested_collection_handle = product_qs | split: 'collection_handle=' | last
+      assign requested_collection_handle = requested_collection_handle | split: '&' | first
+      assign requested_collection_handle = requested_collection_handle | split: '\u0026' | first
+      assign requested_collection_handle = requested_collection_handle | strip | url_decode
+    endif
+  endif
+-%}
 {%- if product != blank -%}
-    {%- render 'card-product-coca', product: product, show_color_dots: true, wrapper: false -%}
+  <div
+    class="coca-product-item"
+    data-handle="{{ product.handle | downcase }}"
+    data-product-id="{{ product.id }}"
+    {% if requested_variant_id != blank %}data-variant-id="{{ requested_variant_id }}"{% endif %}
+  >
+    {%- render 'card-product-coca', product: product, variant_id: requested_variant_id, show_color_dots: show_color_dots_flag, col_handle: requested_collection_handle, wrapper: false -%}
+  </div>
 {%- endif -%}

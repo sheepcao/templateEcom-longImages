@@ -19,6 +19,7 @@
   assign label_daily_pic = section.settings.daily_pic_label | default: 'Daily picture'
   assign label_shipping_return = section.settings.shipping_returns_title | default: 'Shipping & returns'
   assign shipping_returns_content = section.settings.shipping_returns_content | default: 'Shipping: Orders are shipped within 3-5 business days. Free shipping on orders over 11,000 JPY. Returns: Returns/exchanges are accepted within 7 days after delivery for unused items with tags.'
+  assign shipping_returns_preview = shipping_returns_content | newline_to_br | replace: '<br />', ' ' | strip_html | strip
   assign label_shipping_info = section.settings.shipping_info_title | default: 'Delivery information'
   assign shipping_info_content = section.settings.shipping_info_content | default: 'Ships within 3-5 business days after order confirmation. Free shipping on orders over 11,000 JPY.'
 -%}
@@ -47,7 +48,54 @@
   }
 {%- endstyle -%}
 
-{%- assign current_variant = product.selected_or_first_available_variant -%}
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign requested_variant_id = ''
+  assign product_qs = request.query_string | default: ''
+  if product_qs == blank
+    assign page_url = content_for_header | split: '"pageurl":"' | last | split: '"' | first
+    assign page_url = page_url | replace: '\\u0026', '&' | replace: '\\/', '/'
+    if page_url contains '?'
+      assign product_qs = page_url | split: '?' | last
+    endif
+  endif
+  if product_qs != blank
+    assign product_qs = product_qs | replace: '\u0026', '&'
+    if product_qs contains 'variant_id='
+      assign requested_variant_id = product_qs | split: 'variant_id=' | last
+      assign requested_variant_id = requested_variant_id | split: '&' | first
+      assign requested_variant_id = requested_variant_id | split: '\u0026' | first
+      assign requested_variant_id = requested_variant_id | strip
+    endif
+  endif
+  if requested_variant_id != blank
+    for variant in product.variants
+      assign variant_id_key = variant.id | append: ''
+      if variant_id_key == requested_variant_id
+        assign current_variant = variant
+        break
+      endif
+    endfor
+  endif
+
+  assign current_variant_image_id = ''
+  if current_variant.featured_media != blank and current_variant.featured_media.preview_image != blank
+    assign current_variant_image_id = current_variant.featured_media.preview_image.id | append: ''
+  elsif current_variant.image != blank
+    assign current_variant_image_id = current_variant.image.id | append: ''
+  endif
+
+  assign current_gallery_index = 0
+  if current_variant_image_id != blank
+    for image in product.images
+      assign product_image_id_key = image.id | append: ''
+      if product_image_id_key == current_variant_image_id
+        assign current_gallery_index = forloop.index0
+        break
+      endif
+    endfor
+  endif
+-%}
 {%- assign size_pic_raw = product.metafields.custom.size_pic.value | default: product.metafields.custom.size_pic -%}
 {%- assign size_pic_list = size_pic_raw | default: '' | replace: '，', ',' | split: ',' -%}
 {%- assign material_text = product.metafields.custom.material.value | default: product.metafields.custom.material -%}
@@ -87,7 +135,7 @@
           {%- if product.images.size > 0 -%}
             {%- assign images = product.images -%}
             {%- assign total = images.size -%}
-            {%- assign current = 0 -%}
+            {%- assign current = current_gallery_index -%}
 
             {%- assign prev_idx = current | minus: 1 -%}
             {%- if prev_idx < 0 -%}
@@ -152,7 +200,7 @@
           <div class="coca-product__thumbnail-wrap">
             <div class="coca-product__thumbnail-list" id="coca-thumbnail-list">
               {%- for image in product.images -%}
-                <div class="coca-product__thumbnail {% if forloop.first %}active{% endif %}"
+                <div class="coca-product__thumbnail {% if forloop.index0 == current_gallery_index %}active{% endif %}"
                       data-image-src="{{ image | image_url: width: 800 }}"
                       data-image-id="{{ image.id }}"
                       data-index="{{ forloop.index0 }}"
@@ -201,11 +249,12 @@
           <input type="hidden" name="id" value="{{ current_variant.id }}">
           {%- unless product.has_only_default_variant -%}
             {%- for option in product.options_with_values -%}
+              {%- assign current_option_value = current_variant.options[forloop.index0] | default: option.selected_value -%}
               <input
                 type="hidden"
                 id="coca-option-{{ forloop.index }}"
                 name="option{{ forloop.index }}"
-                value="{{ option.selected_value | escape }}"
+                value="{{ current_option_value | escape }}"
               >
             {%- endfor -%}
           {%- endunless -%}
@@ -214,10 +263,11 @@
           <div class="coca-product__variants">
             {%- unless product.has_only_default_variant -%}
               {%- for option in product.options_with_values -%}
+                {%- assign current_option_value = current_variant.options[forloop.index0] | default: option.selected_value -%}
                 <div class="coca-product__variant-group">
                   <label class="coca-product__variant-label">
                     {{ option.name }}:
-                    <span id="selected-option-{{ option.position }}">{{ option.selected_value }}</span>
+                    <span id="selected-option-{{ option.position }}">{{ current_option_value }}</span>
                   </label>
                   
                   {%- if color_names contains option.name -%}
@@ -233,7 +283,7 @@
                         {%- endif -%}
                         {%- assign variant_image = variant_for_value.image -%}
                         <button type="button" 
-                                class="coca-product__color-swatch {% if option.selected_value == value %}active{% endif %}"
+                                class="coca-product__color-swatch {% if current_option_value == value %}active{% endif %}"
                                 onclick="selectOption({{ option.position }}, '{{ value | escape }}', this)"
                                 title="{{ value | escape }}"
                                 {%- if variant_image != blank -%}
@@ -281,7 +331,7 @@
                             {%- endfor -%}
                         {%- endcase -%}
                         <button type="button" 
-                                class="coca-product__btn coca-product__size-btn {% if option.selected_value == value %}active{% endif %}"
+                                class="coca-product__btn coca-product__size-btn {% if current_option_value == value %}active{% endif %}"
                                 onclick="selectOption({{ option.position }}, '{{ value | escape }}', this)"
                                 {% unless value_available %}disabled{% endunless %}>
                           {{ value }}
@@ -430,20 +480,7 @@
             </div>
           {%- endif -%}
 
-          <!-- Shipping -->
-          <div class="coca-product__accordion-item">
-            <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
-              <span>{{ label_shipping_return }}</span>
-              <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
-            </div>
-            <div class="coca-product__accordion-content">
-              <div class="coca-product__accordion-body">
-                {{ shipping_returns_content | escape | newline_to_br }}
-              </div>
-            </div>
-          </div>
-
-          {%- if section.settings.show_notice and section.settings.notice_content != blank -%}
+           {%- if section.settings.show_notice and section.settings.notice_content != blank -%}
             <div class="coca-product__accordion-item active">
               <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
                 <span>{{ section.settings.notice_title | default: 'Notes' }}</span>
@@ -456,6 +493,20 @@
               </div>
             </div>
           {%- endif -%}
+
+          <!-- Shipping -->
+          <div class="coca-product__accordion-item">
+            <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
+              <span>{{ label_shipping_return }}</span>
+              <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
+            </div>
+            <div class="coca-product__accordion-preview">{{ shipping_returns_preview | escape }}</div>
+            <div class="coca-product__accordion-content">
+              <div class="coca-product__accordion-body">
+                {{ shipping_returns_content | escape | newline_to_br }}
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Daily Picture / 买家秀 -->
@@ -559,8 +610,10 @@
 <script>
   // ========== Gallery Controller ==========
   const cocaImages = JSON.parse(document.getElementById('coca-images-data').textContent);
-  let cocaCurrentIndex = 0;
+  const cocaVariants = {{ product.variants | json }};
+  let cocaCurrentIndex = {{ current_gallery_index | default: 0 }};
   let cocaGalleryAnimating = false;
+  let cocaShouldSyncVariantUrl = false;
 
   cocaImages.forEach((image) => {
     const preload = new Image();
@@ -585,6 +638,29 @@
       nextImg.src = cocaImages[nextIndex].src;
       nextImg.alt = cocaImages[nextIndex].alt || '';
     }
+  }
+
+  function syncActiveThumbnail(index, behavior = 'smooth') {
+    const thumbnails = document.querySelectorAll('.coca-product__thumbnail');
+    thumbnails.forEach((thumbnail) => thumbnail.classList.remove('active'));
+
+    const activeThumbnail = thumbnails[index];
+    if (!activeThumbnail) return;
+
+    activeThumbnail.classList.add('active');
+
+    const thumbnailList = document.getElementById('coca-thumbnail-list');
+    if (!thumbnailList) return;
+
+    const targetLeft =
+      activeThumbnail.offsetLeft - (thumbnailList.clientWidth - activeThumbnail.offsetWidth) / 2;
+    const maxScrollLeft = Math.max(thumbnailList.scrollWidth - thumbnailList.clientWidth, 0);
+    const scrollLeft = Math.min(Math.max(targetLeft, 0), maxScrollLeft);
+
+    thumbnailList.scrollTo({
+      left: scrollLeft,
+      behavior,
+    });
   }
 
   async function galleryGoTo(index, direction = 0) {
@@ -643,13 +719,7 @@
       setTimeout(finalizeTransition, 360);
     }
 
-    // Update active thumbnail and keep it in view
-    const thumbnails = document.querySelectorAll('.coca-product__thumbnail');
-    thumbnails.forEach(t => t.classList.remove('active'));
-    if (thumbnails[cocaCurrentIndex]) {
-      thumbnails[cocaCurrentIndex].classList.add('active');
-      thumbnails[cocaCurrentIndex].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
+    syncActiveThumbnail(cocaCurrentIndex);
   }
 
   function galleryPrev() { galleryGoTo(cocaCurrentIndex - 1, -1); }
@@ -724,14 +794,78 @@
     updateVariant();
   }
 
+  function cocaApplyVariantFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const requestedVariantId = params.get('variant_id');
+    if (!requestedVariantId) return false;
+
+    const targetVariant = cocaVariants.find((variant) => String(variant.id) === String(requestedVariantId));
+    if (!targetVariant) return false;
+
+    const variantGroups = document.querySelectorAll('.coca-product__variant-group');
+    for (let index = 0; index < variantGroups.length; index += 1) {
+      const optionValue = targetVariant[`option${index + 1}`];
+      if (!optionValue) continue;
+
+      const hiddenInput = document.getElementById(`coca-option-${index + 1}`);
+      if (hiddenInput) hiddenInput.value = optionValue;
+
+      const selectedLabel = document.getElementById(`selected-option-${index + 1}`);
+      if (selectedLabel) selectedLabel.textContent = optionValue;
+
+      const group = variantGroups[index];
+      if (!group) continue;
+
+      const buttons = group.querySelectorAll('.coca-product__color-swatch, .coca-product__size-btn');
+      let matchedButton = null;
+
+      buttons.forEach((button) => {
+        button.classList.remove('active');
+        const buttonTitle = (button.getAttribute('title') || '').trim();
+        const buttonText = (button.textContent || '').trim();
+        if (buttonTitle === optionValue || buttonText === optionValue) {
+          matchedButton = button;
+        }
+      });
+
+      if (matchedButton) {
+        matchedButton.classList.add('active');
+
+        const imageId = matchedButton.dataset.imageId;
+        if (imageId) {
+          const imageIndex = cocaImages.findIndex((image) => String(image.id) === String(imageId));
+          if (imageIndex !== -1) {
+            cocaCurrentIndex = imageIndex;
+            const mainImg = document.getElementById('coca-main-image');
+            if (mainImg && cocaImages[imageIndex]) {
+              mainImg.src = cocaImages[imageIndex].src;
+              mainImg.alt = cocaImages[imageIndex].alt || '';
+            }
+            updatePrevNextImages();
+            syncActiveThumbnail(imageIndex, 'auto');
+          }
+        }
+      }
+    }
+
+    return true;
+  }
+
+  function cocaSyncVariantUrl(variantId) {
+    if (!variantId || !window.history || typeof window.history.replaceState !== 'function') return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('variant_id', variantId);
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+
   // ========== Update Variant ==========
   function updateVariant() {
     const form = document.getElementById('coca-product-form');
     const formData = new FormData(form);
-    const variants = {{ product.variants | json }};
-    let selectedVariant = variants[0];
+    let selectedVariant = cocaVariants[0];
 
-    for (const variant of variants) {
+    for (const variant of cocaVariants) {
       let match = true;
       {% for option in product.options %}
         const option{{ forloop.index }} = formData.get('option{{ forloop.index }}') || document.querySelector('[name="option{{ forloop.index }}"]')?.value || variant.option{{ forloop.index }};
@@ -741,6 +875,9 @@
     }
 
     form.querySelector('input[name="id"]').value = selectedVariant.id;
+    if (cocaShouldSyncVariantUrl || new URLSearchParams(window.location.search).has('variant_id')) {
+      cocaSyncVariantUrl(selectedVariant.id);
+    }
 
     const formatMoney = (cents) => `¥${(cents / 100).toLocaleString('ja-JP')}`;
     const hasDiscount =
@@ -849,8 +986,11 @@
     });
   })();
 
+  cocaApplyVariantFromUrl();
   updateVariant();
+  cocaShouldSyncVariantUrl = true;
   initGallerySwipe();
+  syncActiveThumbnail(cocaCurrentIndex, 'auto');
   
   const arrowPrev = document.getElementById('coca-arrow-prev');
   const arrowNext = document.getElementById('coca-arrow-next');
