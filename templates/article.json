@@ -49,8 +49,6 @@
       "settings": {
         "show_collection": true,
         "heading": "",
-        "collection": "",
-        "products_to_show": 8,
         "columns_desktop": "4",
         "columns_mobile": "2"
       }
