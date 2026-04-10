@@ -46,6 +46,25 @@
 
   .coca-product__app-blocks {
   }
+
+  .coca-product__all-images {
+    display: flex;
+    flex-direction: column;
+    /* gap: 20px; */
+    /* margin-top: 20px; */
+  }
+
+  .coca-product__full-image {
+    width: 100%;
+    margin-top: 5px
+  }
+
+  .coca-product__full-image img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
 {%- endstyle -%}
 
 {%- liquid
@@ -212,6 +231,18 @@
                 </div>
               {%- endfor -%}
             </div>
+          </div>
+        {%- endif -%}
+
+        {%- if product.images.size > 0 -%}
+          <div class="coca-product__all-images page-width">
+            {%- for image in product.images -%}
+              <div class="coca-product__full-image">
+                <img src="{{ image | image_url: width: 1200 }}"
+                     alt="{{ image.alt | escape }}"
+                     loading="lazy">
+              </div>
+            {%- endfor -%}
           </div>
         {%- endif -%}
       </div>
