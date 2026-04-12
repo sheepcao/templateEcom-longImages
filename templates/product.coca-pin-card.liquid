@@ -16,8 +16,8 @@
   if product_qs != blank
     assign product_qs = product_qs | replace: '\u0026', '&'
 
-    if product_qs contains 'variant_id='
-      assign requested_variant_id = product_qs | split: 'variant_id=' | last
+    if product_qs contains 'variant='
+      assign requested_variant_id = product_qs | split: 'variant=' | last
       assign requested_variant_id = requested_variant_id | split: '&' | first
       assign requested_variant_id = requested_variant_id | split: '\u0026' | first
       assign requested_variant_id = requested_variant_id | strip
@@ -38,6 +38,10 @@
       assign requested_collection_handle = requested_collection_handle | split: '\u0026' | first
       assign requested_collection_handle = requested_collection_handle | strip | url_decode
     endif
+  endif
+
+  if requested_variant_id == blank and product.selected_variant != blank
+    assign requested_variant_id = product.selected_variant.id | append: ''
   endif
 -%}
 {%- if product != blank -%}

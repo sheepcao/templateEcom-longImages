@@ -81,9 +81,9 @@
   assign product_card_url = product_ref.url
   if selected_variant_id_key != blank
     if product_card_url contains '?'
-      assign product_card_url = product_card_url | append: '&variant_id=' | append: selected_variant_id_key
+      assign product_card_url = product_card_url | append: '&variant=' | append: selected_variant_id_key
     else
-      assign product_card_url = product_card_url | append: '?variant_id=' | append: selected_variant_id_key
+      assign product_card_url = product_card_url | append: '?variant=' | append: selected_variant_id_key
     endif
   endif
 -%}

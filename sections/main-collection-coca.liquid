@@ -1099,6 +1099,7 @@
           handle: String(node.product.handle).trim().toLowerCase(),
         });
       });
+
     }
 
     return results;
@@ -1108,13 +1109,16 @@
     const params = new URLSearchParams();
     params.set('view', 'coca-pin-card');
     params.set('show_color_dots', '0');
-    if (variantId) params.set('variant_id', String(variantId));
+    if (variantId) params.set('variant', String(variantId));
     if (COCA_COLLECTION_HANDLE) params.set('collection_handle', String(COCA_COLLECTION_HANDLE));
+    window.__cocaPinnedCardCacheBustToken = window.__cocaPinnedCardCacheBustToken || `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    params.set('_coca_pin_cb', window.__cocaPinnedCardCacheBustToken);
     return `/products/${encodeURIComponent(handle)}?${params.toString()}`;
   }
 
   async function cocaFetchPinnedCard(item) {
-    const response = await fetch(cocaBuildPinnedCardUrl(item.handle, item.variantId), {
+    const requestUrl = cocaBuildPinnedCardUrl(item.handle, item.variantId);
+    const response = await fetch(requestUrl, {
       credentials: 'same-origin',
     });
     if (!response.ok) return null;
@@ -1424,7 +1428,6 @@
           } else {
             grid.appendChild(card);
           }
-
           pinnedInsertedCount += 1;
         }
       } finally {
