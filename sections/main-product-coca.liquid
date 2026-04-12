@@ -47,6 +47,52 @@
   .coca-product__app-blocks {
   }
 
+  .coca-product__nav-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+
+  .coca-product__nav-container {
+    margin: 20px 0;
+  }
+
+  .coca-product__nav-container.sticky-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 10px 0;
+  }
+
+  .coca-product__nav-container.sticky-nav .coca-product__nav-tabs {
+    margin: 0;
+  }
+
+  .coca-product__nav-tab {
+    padding: 10px 20px;
+    border: 1px solid #ddd;
+    background: #fff;
+    border-radius: 25px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .coca-product__nav-tab:hover {
+    background: #f5f5f5;
+  }
+
+  .coca-product__nav-tab.active {
+    background: #121212;
+    color: #fff;
+    border-color: #121212;
+  }
+
   .coca-product__all-images {
     display: flex;
     flex-direction: column;
@@ -233,22 +279,10 @@
             </div>
           </div>
         {%- endif -%}
-
-        {%- if product.images.size > 0 -%}
-          <div class="coca-product__all-images page-width">
-            {%- for image in product.images -%}
-              <div class="coca-product__full-image">
-                <img src="{{ image | image_url: width: 1200 }}"
-                     alt="{{ image.alt | escape }}"
-                     loading="lazy">
-              </div>
-            {%- endfor -%}
-          </div>
-        {%- endif -%}
       </div>
 
       <!-- Product Info -->
-      <div class="coca-product__info">
+      <div class="coca-product__info" id="product-info">
         <!-- Brand -->
         {%- if section.settings.show_vendor and product.vendor != blank -%}
           <span class="coca-product__brand">{{ product.vendor | upcase }}</span>
@@ -511,8 +545,33 @@
             </div>
           {%- endif -%}
 
+          <!-- Navigation Tabs -->
+          <div class="coca-product__nav-container">
+            <div class="coca-product__nav-tabs">
+              <button type="button" class="coca-product__nav-tab active" data-target="#product-details">
+                <span>{{ label_desc }}</span>
+              </button>
+              <button type="button" class="coca-product__nav-tab" data-target="#product-notice">
+                <span>{{ section.settings.notice_title | default: 'Notes' }}</span>
+              </button>
+              <button type="button" class="coca-product__nav-tab" data-target="#product-related">
+                <span>相關推薦</span>
+              </button>
+            </div>
+          </div>
+
+          {%- if product.images.size > 0 -%}
+            <div class="coca-product__all-images" id="product-details">
+              {%- for image in product.images -%}
+                <div class="coca-product__full-image">
+                  <img src="{{ image | image_url: width: 1200 }}" alt="{{ image.alt | escape }}" loading="lazy" />
+                </div>
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+
            {%- if section.settings.show_notice and section.settings.notice_content != blank -%}
-            <div class="coca-product__accordion-item active">
+            <div class="coca-product__accordion-item active" id="product-notice">
               <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
                 <span>{{ section.settings.notice_title | default: 'Notes' }}</span>
                 <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
@@ -610,6 +669,9 @@
             {%- endfor -%}
           </div>
         {%- endif -%}
+        
+        <!-- Related Products Metafield Carousel -->
+        <div id="product-related"></div>
       </div>
     </div>
   </div>
@@ -631,6 +693,71 @@
       }
     } catch (e) {}
   })();
+</script>
+
+<!-- Sticky Navigation Script -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const navContainer = document.querySelector('.coca-product__nav-container');
+    const navTabs = document.querySelector('.coca-product__nav-tabs');
+    
+    if (!navContainer || !navTabs) return;
+    
+    const navContainerOffsetTop = navContainer.offsetTop;
+    
+    window.addEventListener('scroll', function() {
+      const scrollPosition = window.scrollY || window.pageYOffset;
+      
+      if (scrollPosition >= navContainerOffsetTop) {
+        navContainer.classList.add('sticky-nav');
+      } else {
+        navContainer.classList.remove('sticky-nav');
+      }
+    });
+    
+    window.dispatchEvent(new Event('scroll'));
+  });
+</script>
+
+<!-- Navigation Tabs Script -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const navTabs = document.querySelectorAll('.coca-product__nav-tab');
+    const accordionItems = document.querySelectorAll('.coca-product__accordion-item');
+    
+    navTabs.forEach(tab => {
+      tab.addEventListener('click', function() {
+        navTabs.forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+        
+        const targetSelector = this.getAttribute('data-target');
+        if (!targetSelector) return;
+        
+        const targetElement = document.querySelector(targetSelector);
+        if (!targetElement) return;
+        
+        const headerHeight = document.querySelector('header')?.offsetHeight || 0;
+        const stickyHeight = document.querySelector('.coca-product__nav-container')?.offsetHeight || 0;
+        const offset = headerHeight + stickyHeight + 20;
+        
+        const elementPosition = targetElement.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.scrollY - offset;
+        
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        });
+        
+        const accordionItem = targetElement.closest('.coca-product__accordion-item');
+        if (accordionItem && !accordionItem.classList.contains('active')) {
+          const header = accordionItem.querySelector('.coca-product__accordion-header');
+          if (header) {
+            header.click();
+          }
+        }
+      });
+    });
+  });
 </script>
 
 <!-- Notification -->
