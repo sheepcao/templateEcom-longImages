@@ -126,7 +126,13 @@
   endif
   if product_qs != blank
     assign product_qs = product_qs | replace: '\u0026', '&'
-    if product_qs contains 'variant_id='
+    if product_qs contains 'variant='
+      assign requested_variant_id = product_qs | split: 'variant=' | last
+      assign requested_variant_id = requested_variant_id | split: '&' | first
+      assign requested_variant_id = requested_variant_id | split: '\u0026' | first
+      assign requested_variant_id = requested_variant_id | strip
+    endif
+    if requested_variant_id == blank and product_qs contains 'variant_id='
       assign requested_variant_id = product_qs | split: 'variant_id=' | last
       assign requested_variant_id = requested_variant_id | split: '&' | first
       assign requested_variant_id = requested_variant_id | split: '\u0026' | first
@@ -954,7 +960,7 @@
 
   function cocaApplyVariantFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const requestedVariantId = params.get('variant_id');
+    const requestedVariantId = params.get('variant') || params.get('variant_id');
     if (!requestedVariantId) return false;
 
     const targetVariant = cocaVariants.find((variant) => String(variant.id) === String(requestedVariantId));
@@ -1013,7 +1019,8 @@
     if (!variantId || !window.history || typeof window.history.replaceState !== 'function') return;
 
     const url = new URL(window.location.href);
-    url.searchParams.set('variant_id', variantId);
+    url.searchParams.set('variant', variantId);
+    url.searchParams.delete('variant_id');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }
 
@@ -1033,7 +1040,11 @@
     }
 
     form.querySelector('input[name="id"]').value = selectedVariant.id;
-    if (cocaShouldSyncVariantUrl || new URLSearchParams(window.location.search).has('variant_id')) {
+    if (
+      cocaShouldSyncVariantUrl
+      || new URLSearchParams(window.location.search).has('variant')
+      || new URLSearchParams(window.location.search).has('variant_id')
+    ) {
       cocaSyncVariantUrl(selectedVariant.id);
     }
 
