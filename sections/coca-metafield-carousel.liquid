@@ -38,7 +38,7 @@
 
   assign metafield_type = related_metafield.type | default: ''
   assign metafield_value = related_metafield.value | default: related_metafield
-  assign normalized_handle_string = metafield_value | default: '' | newline_to_br | replace: '<br />', ',' | replace: '，', ',' | replace: '、', ',' | replace: ', ', ',' | strip
+  assign normalized_handle_string = metafield_value | default: '' | newline_to_br | replace: '; ', ',' | replace: '<br />', ',' | replace: '，', ',' | replace: '、', ',' | replace: ', ', ',' | strip
   assign handle_list = normalized_handle_string | split: ','
   assign handle_count = 0
 
