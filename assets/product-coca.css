@@ -377,10 +377,34 @@
 }
 
 /* Quantity & Add to Cart */
+.coca-product__actions-shell {
+  margin-bottom: 20px;
+}
+
 .coca-product__actions {
   display: flex;
   gap: 15px;
-  margin-bottom: 20px;
+}
+
+.coca-product__actions-shell.is-fixed-bottom {
+  min-height: var(--coca-product-actions-height, 50px);
+}
+
+.coca-product__actions-shell.is-fixed-bottom .coca-product__actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  box-sizing: border-box;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid #e5e5e5;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+}
+
+body.coca-product-actions-fixed {
+  padding-bottom: var(--coca-product-fixed-actions-height, 70px);
 }
 
 .coca-product__quantity {
@@ -730,9 +754,21 @@
     box-sizing: border-box;
     background: transparent;
     padding: 0;
-    margin: 0 0 20px;
+    margin: 0;
     border-top: 0;
     z-index: auto;
+  }
+
+  .coca-product__actions-shell {
+    margin-bottom: 20px;
+  }
+
+  .coca-product__actions-shell.is-fixed-bottom .coca-product__actions {
+    position: fixed;
+    background: #fff;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e5e5e5;
+    z-index: 950;
   }
 
   .coca-breadcrumbs {

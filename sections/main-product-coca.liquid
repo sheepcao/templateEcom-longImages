@@ -22,6 +22,12 @@
   assign shipping_returns_preview = shipping_returns_content | newline_to_br | replace: '<br />', ' ' | strip_html | strip
   assign label_shipping_info = section.settings.shipping_info_title | default: 'Delivery information'
   assign shipping_info_content = section.settings.shipping_info_content | default: 'Ships within 3-5 business days after order confirmation. Free shipping on orders over 11,000 JPY.'
+  assign nav_tab_1_label = section.settings.nav_tab_1_label | default: '詳細說明'
+  assign nav_tab_2_label = section.settings.nav_tab_2_label | default: '購買須知'
+  assign nav_tab_3_label = section.settings.nav_tab_3_label | default: '相關推薦'
+  assign nav_tab_1_id = section.settings.nav_tab_1_id | default: 'product-details'
+  assign nav_tab_2_id = section.settings.nav_tab_2_id | default: 'product-notice'
+  assign nav_tab_3_id = section.settings.nav_tab_3_id | default: 'recommended_products'
 -%}
 
 {%- style -%}
@@ -49,48 +55,82 @@
 
   .coca-product__nav-tabs {
     display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin: 20px 0;
-    flex-wrap: wrap;
+    width: 100%;
+    margin: 0;
+    background: #fff;
+    border-bottom: 1px solid #efefef;
   }
 
   .coca-product__nav-container {
-    margin: 20px 0;
+    margin: 20px 0 0;
+    background: #fff;
   }
 
   .coca-product__nav-container.sticky-nav {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: #fff;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    padding: 10px 0;
+    min-height: var(--coca-product-nav-height, 64px);
   }
 
   .coca-product__nav-container.sticky-nav .coca-product__nav-tabs {
-    margin: 0;
+    position: fixed;
+    top: var(--coca-product-sticky-offset, 0px);
+    left: 0;
+    right: 0;
+    width: auto;
+    z-index: 900;
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.08);
   }
 
   .coca-product__nav-tab {
-    padding: 10px 20px;
-    border: 1px solid #ddd;
-    background: #fff;
-    border-radius: 25px;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 64px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    border-radius: 0;
     cursor: pointer;
-    font-size: 14px;
-    transition: all 0.3s ease;
+    color: #9b9b9b;
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.2;
     white-space: nowrap;
+    transition: color 0.2s ease, border-color 0.2s ease;
   }
 
   .coca-product__nav-tab:hover {
-    background: #f5f5f5;
+    color: #555;
   }
 
   .coca-product__nav-tab.active {
-    background: #121212;
-    color: #fff;
-    border-color: #121212;
+    color: #111;
+    border-bottom-color: #111;
+  }
+
+  .coca-product__nav-tab span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media screen and (max-width: 749px) {
+    .coca-product__nav-container {
+      margin-top: 0;
+    }
+
+    .coca-product__nav-tab {
+      min-height: 64px;
+      padding: 0 8px;
+      font-size: 20px;
+    }
+  }
+
+  @media screen and (max-width: 374px) {
+    .coca-product__nav-tab {
+      font-size: 18px;
+    }
   }
 
   .coca-product__all-images {
@@ -416,31 +456,31 @@
           </div>
 
           <!-- Quantity & Add to Cart -->
-          <div class="coca-product__actions">
-            <div class="coca-product__btn coca-product__quantity">
-              <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(-1)">-</button>
-              <input type="number" name="quantity" value="1" min="1" class="coca-product__quantity-input" id="coca-quantity">
-              <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(1)">+</button>
+          <div class="coca-product__actions-shell">
+            <div class="coca-product__actions">
+              <div class="coca-product__btn coca-product__quantity">
+                <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(-1)">-</button>
+                <input type="number" name="quantity" value="1" min="1" class="coca-product__quantity-input" id="coca-quantity">
+                <button type="button" class="coca-product__quantity-btn" onclick="updateQuantity(1)">+</button>
+              </div>
+              <button type="submit"
+                      class="coca-product__btn coca-product__add-cart"
+                      {% unless current_variant.available %}disabled{% endunless %}>
+                {%- if current_variant.available -%}
+                  {{ label_add_to_cart }}
+                {%- else -%}
+                  SOLD OUT
+                {%- endif -%}
+              </button>
+              <button type="button"
+                      class="coca-product__btn coca-product__wishlist js-coca-wishlist-btn"
+                      data-product-handle="{{ product.handle }}"
+                      data-product-id="{{ product.id }}"
+                      aria-label="Add to wishlist"
+                      aria-pressed="false">
+                {%- render 'coca-icon', icon: 'heart' -%}
+              </button>
             </div>
-            
-            <button type="submit" 
-                    class="coca-product__btn coca-product__add-cart"
-                    {% unless current_variant.available %}disabled{% endunless %}>
-              {%- if current_variant.available -%}
-                {{ label_add_to_cart }}
-              {%- else -%}
-                SOLD OUT
-              {%- endif -%}
-            </button>
-            
-            <button type="button"
-                    class="coca-product__btn coca-product__wishlist js-coca-wishlist-btn"
-                    data-product-handle="{{ product.handle }}"
-                    data-product-id="{{ product.id }}"
-                    aria-label="Add to wishlist"
-                    aria-pressed="false">
-              {%- render 'coca-icon', icon: 'heart' -%}
-            </button>
           </div>
         {%- endform -%}
 
@@ -554,20 +594,20 @@
           <!-- Navigation Tabs -->
           <div class="coca-product__nav-container">
             <div class="coca-product__nav-tabs">
-              <button type="button" class="coca-product__nav-tab active" data-target="#product-details">
-                <span>{{ label_desc }}</span>
+              <button type="button" class="coca-product__nav-tab active" data-target="#{{ nav_tab_1_id | escape }}">
+                <span>{{ nav_tab_1_label }}</span>
               </button>
-              <button type="button" class="coca-product__nav-tab" data-target="#product-notice">
-                <span>{{ section.settings.notice_title | default: 'Notes' }}</span>
+              <button type="button" class="coca-product__nav-tab" data-target="#{{ nav_tab_2_id | escape }}">
+                <span>{{ nav_tab_2_label }}</span>
               </button>
-              <button type="button" class="coca-product__nav-tab" data-target="#product-related">
-                <span>相關推薦</span>
+              <button type="button" class="coca-product__nav-tab" data-target="#{{ nav_tab_3_id | escape }}">
+                <span>{{ nav_tab_3_label }}</span>
               </button>
             </div>
           </div>
 
           {%- if product.images.size > 0 -%}
-            <div class="coca-product__all-images" id="product-details">
+            <div class="coca-product__all-images" id="{{ nav_tab_1_id | escape }}">
               {%- for image in product.images -%}
                 <div class="coca-product__full-image">
                   <img src="{{ image | image_url: width: 1200 }}" alt="{{ image.alt | escape }}" loading="lazy" />
@@ -577,7 +617,7 @@
           {%- endif -%}
 
            {%- if section.settings.show_notice and section.settings.notice_content != blank -%}
-            <div class="coca-product__accordion-item active" id="product-notice">
+            <div class="coca-product__accordion-item active" id="{{ nav_tab_2_id | escape }}">
               <div class="coca-product__accordion-header" onclick="cocaToggleAccordion(this, { exclusive: false })">
                 <span>{{ section.settings.notice_title | default: 'Notes' }}</span>
                 <span class="coca-product__accordion-toggle">{%- render 'coca-icon', icon: 'chevron-down' -%}</span>
@@ -676,8 +716,6 @@
           </div>
         {%- endif -%}
         
-        <!-- Related Products Metafield Carousel -->
-        <div id="product-related"></div>
       </div>
     </div>
   </div>
@@ -701,6 +739,48 @@
   })();
 </script>
 
+<!-- Bottom actions bar -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const actionsShell = document.querySelector('.coca-product__actions-shell');
+    const actions = actionsShell?.querySelector('.coca-product__actions');
+
+    if (!actionsShell || !actions) return;
+
+    const syncActionsHeight = () => {
+      const wasFixed = actionsShell.classList.contains('is-fixed-bottom');
+      actionsShell.classList.remove('is-fixed-bottom');
+
+      const height = actions.offsetHeight;
+      actionsShell.style.setProperty('--coca-product-actions-height', `${height}px`);
+      document.documentElement.style.setProperty('--coca-product-fixed-actions-height', `${height + 20}px`);
+
+      if (wasFixed) actionsShell.classList.add('is-fixed-bottom');
+    };
+
+    const updateActionsPosition = () => {
+      const rect = actionsShell.getBoundingClientRect();
+      const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+
+      actionsShell.classList.toggle('is-fixed-bottom', !isVisible);
+      document.body.classList.toggle('coca-product-actions-fixed', !isVisible);
+    };
+
+    syncActionsHeight();
+    updateActionsPosition();
+
+    window.addEventListener('scroll', updateActionsPosition, { passive: true });
+    window.addEventListener('resize', function() {
+      syncActionsHeight();
+      updateActionsPosition();
+    });
+    window.addEventListener('load', function() {
+      syncActionsHeight();
+      updateActionsPosition();
+    });
+  });
+</script>
+
 <!-- Sticky Navigation Script -->
 <script>
   document.addEventListener('DOMContentLoaded', function() {
@@ -709,19 +789,58 @@
     
     if (!navContainer || !navTabs) return;
     
-    const navContainerOffsetTop = navContainer.offsetTop;
-    
-    window.addEventListener('scroll', function() {
+    let navContainerOffsetTop = 0;
+    const getHeaderOffset = () => {
+      const mobileHeader = document.querySelector('.coca-header-wrapper--mobile.is-sticky');
+      if (mobileHeader && window.getComputedStyle(mobileHeader).display !== 'none') {
+        return mobileHeader.offsetHeight;
+      }
+
+      const stickyHeader = document.querySelector('header[style*="fixed"], .shopify-section-header-sticky, sticky-header');
+      if (stickyHeader) {
+        const rect = stickyHeader.getBoundingClientRect();
+        if (rect.top <= 0 && rect.bottom > 0) return rect.height;
+      }
+
+      return 0;
+    };
+
+    const syncNavPosition = () => {
+      const wasSticky = navContainer.classList.contains('sticky-nav');
+      navContainer.classList.remove('sticky-nav');
+
+      const rect = navContainer.getBoundingClientRect();
+      navContainerOffsetTop = rect.top + window.scrollY;
+      navContainer.style.setProperty('--coca-product-nav-height', `${navTabs.offsetHeight}px`);
+
+      if (wasSticky) navContainer.classList.add('sticky-nav');
+    };
+
+    const updateNavState = () => {
       const scrollPosition = window.scrollY || window.pageYOffset;
+      const headerOffset = getHeaderOffset();
+
+      navContainer.style.setProperty('--coca-product-sticky-offset', `${headerOffset}px`);
       
-      if (scrollPosition >= navContainerOffsetTop) {
+      if (scrollPosition >= navContainerOffsetTop - headerOffset) {
         navContainer.classList.add('sticky-nav');
       } else {
         navContainer.classList.remove('sticky-nav');
       }
+    };
+
+    syncNavPosition();
+    window.addEventListener('scroll', updateNavState, { passive: true });
+    window.addEventListener('resize', function() {
+      syncNavPosition();
+      updateNavState();
+    });
+    window.addEventListener('load', function() {
+      syncNavPosition();
+      updateNavState();
     });
     
-    window.dispatchEvent(new Event('scroll'));
+    updateNavState();
   });
 </script>
 
@@ -729,7 +848,51 @@
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const navTabs = document.querySelectorAll('.coca-product__nav-tab');
-    const accordionItems = document.querySelectorAll('.coca-product__accordion-item');
+
+    const getTargetElement = (targetSelector) => {
+      if (!targetSelector) return null;
+      if (targetSelector.startsWith('#')) {
+        const targetId = targetSelector.slice(1);
+        const directMatch = document.getElementById(targetId);
+        if (directMatch) return directMatch;
+
+        return Array.from(document.querySelectorAll('[id]')).find((element) => {
+          return element.id.endsWith(`__${targetId}`);
+        }) || null;
+      }
+
+      try {
+        return document.querySelector(targetSelector);
+      } catch (error) {
+        return null;
+      }
+    };
+
+    const getScrollOffset = () => {
+      const mobileHeader = document.querySelector('.coca-header-wrapper--mobile.is-sticky');
+      const headerHeight = mobileHeader?.offsetHeight || 0;
+      const stickyHeight = document.querySelector('.coca-product__nav-container')?.offsetHeight || 0;
+
+      return headerHeight + stickyHeight + 20;
+    };
+
+    const updateActiveTab = () => {
+      let activeTab = null;
+      const scrollLine = (window.scrollY || window.pageYOffset) + getScrollOffset() + 4;
+
+      navTabs.forEach(tab => {
+        const targetElement = getTargetElement(tab.getAttribute('data-target'));
+        if (!targetElement) return;
+
+        const targetTop = targetElement.getBoundingClientRect().top + window.scrollY;
+        if (targetTop <= scrollLine) activeTab = tab;
+      });
+
+      if (!activeTab) return;
+
+      navTabs.forEach(tab => tab.classList.remove('active'));
+      activeTab.classList.add('active');
+    };
     
     navTabs.forEach(tab => {
       tab.addEventListener('click', function() {
@@ -739,12 +902,10 @@
         const targetSelector = this.getAttribute('data-target');
         if (!targetSelector) return;
         
-        const targetElement = document.querySelector(targetSelector);
+        const targetElement = getTargetElement(targetSelector);
         if (!targetElement) return;
         
-        const headerHeight = document.querySelector('header')?.offsetHeight || 0;
-        const stickyHeight = document.querySelector('.coca-product__nav-container')?.offsetHeight || 0;
-        const offset = headerHeight + stickyHeight + 20;
+        const offset = getScrollOffset();
         
         const elementPosition = targetElement.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.scrollY - offset;
@@ -763,6 +924,10 @@
         }
       });
     });
+
+    window.addEventListener('scroll', updateActiveTab, { passive: true });
+    window.addEventListener('resize', updateActiveTab);
+    updateActiveTab();
   });
 </script>
 
@@ -1278,6 +1443,53 @@
     },
     {
       "type": "header",
+      "content": "Navigation tabs"
+    },
+    {
+      "type": "header",
+      "content": "Tab labels and IDs"
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_1_label",
+      "label": "First tab label",
+      "default": "詳細說明"
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_1_id",
+      "label": "First tab target ID",
+      "default": "product-details",
+      "info": "Use letters, numbers, and hyphens. The matching section ID is updated automatically."
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_2_label",
+      "label": "Second tab label",
+      "default": "購買須知"
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_2_id",
+      "label": "Second tab target ID",
+      "default": "product-notice",
+      "info": "Use letters, numbers, and hyphens. The matching section ID is updated automatically."
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_3_label",
+      "label": "Third tab label",
+      "default": "相關推薦"
+    },
+    {
+      "type": "text",
+      "id": "nav_tab_3_id",
+      "label": "Third tab target ID",
+      "default": "recommended_products",
+      "info": "Use a section ID or a product template section key, such as recommended_products."
+    },
+    {
+      "type": "header",
       "content": "Notice"
     },
     {
@@ -1430,4 +1642,3 @@
   ]
 }
 {% endschema %}
-

@@ -176,7 +176,8 @@
 {%- assign carousel_items = carousel_items | strip -%}
 
 {%- if carousel_items != blank -%}
-  <section class="cc-cat cc-cat--dawn section-{{ section.id }}" data-cc-cat>
+  {%- assign carousel_anchor_id = section.settings.anchor_id | default: section.id | strip -%}
+  <section id="{{ carousel_anchor_id | escape }}" class="cc-cat cc-cat--dawn section-{{ section.id }}" data-cc-cat>
     <div class="page-width">
       <div class="cc-cat__head">
         <h2 class="cc-cat__title" style="color: {{ section.settings.heading_color }};">{{ section.settings.heading }}</h2>
@@ -321,6 +322,12 @@
   "tag": "section",
   "class": "section",
   "settings": [
+    {
+      "type": "text",
+      "id": "anchor_id",
+      "label": "Anchor ID",
+      "info": "Optional. Use this as a navigation target, for example coca_metafield_carousel_1."
+    },
     {
       "type": "text",
       "id": "heading",
