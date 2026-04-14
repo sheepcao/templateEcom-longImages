@@ -27,7 +27,7 @@
     "product-grid": {
       "type": "main-collection-coca",
       "settings": {
-        "products_per_page": 16,
+        "products_per_page": 40,
         "show_category_filter": true,
         "show_color_filter": true,
         "show_price_filter": true,
