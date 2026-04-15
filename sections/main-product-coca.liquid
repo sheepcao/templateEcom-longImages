@@ -66,21 +66,6 @@
     background: #fff;
   }
 
-  .coca-product__nav-container.sticky-nav {
-    min-height: var(--coca-product-nav-height, 64px);
-  }
-
-  .coca-product__nav-container.sticky-nav .coca-product__nav-tabs {
-    position: fixed;
-    top: var(--coca-product-sticky-offset, 0px);
-    left: 0;
-    right: 0;
-    width: auto;
-    z-index: 900;
-    background: #fff;
-    box-shadow: 0 1px 0 rgba(0,0,0,0.08);
-  }
-
   .coca-product__nav-tab {
     flex: 1 1 0;
     min-width: 0;
@@ -120,6 +105,21 @@
       margin-top: 0;
     }
 
+    .coca-product__nav-container.sticky-nav {
+      min-height: var(--coca-product-nav-height, 64px);
+    }
+
+    .coca-product__nav-container.sticky-nav .coca-product__nav-tabs {
+      position: fixed;
+      top: var(--coca-product-sticky-offset, 0px);
+      left: 0;
+      right: 0;
+      width: auto;
+      z-index: 900;
+      background: #fff;
+      box-shadow: 0 1px 0 rgba(0,0,0,0.08);
+    }
+
     .coca-product__nav-tab {
       min-height: 64px;
       padding: 0 8px;
@@ -138,6 +138,11 @@
     flex-direction: column;
     /* gap: 20px; */
     /* margin-top: 20px; */
+  }
+
+  .coca-product__details-desktop-anchor,
+  .coca-product__details-mobile-anchor {
+    display: none;
   }
 
   .coca-product__full-image {
@@ -325,6 +330,8 @@
             </div>
           </div>
         {%- endif -%}
+
+        <span class="coca-product__details-desktop-anchor" data-coca-details-desktop-anchor></span>
       </div>
 
       <!-- Product Info -->
@@ -606,6 +613,8 @@
             </div>
           </div>
 
+          <span class="coca-product__details-mobile-anchor" data-coca-details-mobile-anchor></span>
+
           {%- if product.images.size > 0 -%}
             <div class="coca-product__all-images" id="{{ nav_tab_1_id | escape }}">
               {%- for image in product.images -%}
@@ -739,6 +748,32 @@
   })();
 </script>
 
+<!-- Desktop details placement -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const details = document.querySelector('.coca-product__all-images');
+    const desktopAnchor = document.querySelector('[data-coca-details-desktop-anchor]');
+    const mobileAnchor = document.querySelector('[data-coca-details-mobile-anchor]');
+
+    if (!details || !desktopAnchor || !mobileAnchor) return;
+
+    const desktopMedia = window.matchMedia('(min-width: 990px)');
+
+    const placeDetailsImages = () => {
+      const targetAnchor = desktopMedia.matches ? desktopAnchor : mobileAnchor;
+      targetAnchor.insertAdjacentElement('afterend', details);
+    };
+
+    placeDetailsImages();
+
+    if (typeof desktopMedia.addEventListener === 'function') {
+      desktopMedia.addEventListener('change', placeDetailsImages);
+    } else if (typeof desktopMedia.addListener === 'function') {
+      desktopMedia.addListener(placeDetailsImages);
+    }
+  });
+</script>
+
 <!-- Bottom actions bar -->
 <script>
   document.addEventListener('DOMContentLoaded', function() {
@@ -746,6 +781,13 @@
     const actions = actionsShell?.querySelector('.coca-product__actions');
 
     if (!actionsShell || !actions) return;
+
+    const isMobile = () => window.matchMedia('(max-width: 749px)').matches;
+
+    const clearFixedActions = () => {
+      actionsShell.classList.remove('is-fixed-bottom');
+      document.body.classList.remove('coca-product-actions-fixed');
+    };
 
     const syncActionsHeight = () => {
       const wasFixed = actionsShell.classList.contains('is-fixed-bottom');
@@ -759,6 +801,11 @@
     };
 
     const updateActionsPosition = () => {
+      if (!isMobile()) {
+        clearFixedActions();
+        return;
+      }
+
       const rect = actionsShell.getBoundingClientRect();
       const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
 
@@ -790,6 +837,11 @@
     if (!navContainer || !navTabs) return;
     
     let navContainerOffsetTop = 0;
+    const isMobileNav = () => window.matchMedia('(max-width: 749px)').matches;
+    const clearStickyNav = () => {
+      navContainer.classList.remove('sticky-nav');
+    };
+
     const getHeaderOffset = () => {
       const mobileHeader = document.querySelector('.coca-header-wrapper--mobile.is-sticky');
       if (mobileHeader && window.getComputedStyle(mobileHeader).display !== 'none') {
@@ -807,16 +859,21 @@
 
     const syncNavPosition = () => {
       const wasSticky = navContainer.classList.contains('sticky-nav');
-      navContainer.classList.remove('sticky-nav');
+      clearStickyNav();
 
       const rect = navContainer.getBoundingClientRect();
       navContainerOffsetTop = rect.top + window.scrollY;
       navContainer.style.setProperty('--coca-product-nav-height', `${navTabs.offsetHeight}px`);
 
-      if (wasSticky) navContainer.classList.add('sticky-nav');
+      if (wasSticky && isMobileNav()) navContainer.classList.add('sticky-nav');
     };
 
     const updateNavState = () => {
+      if (!isMobileNav()) {
+        clearStickyNav();
+        return;
+      }
+
       const scrollPosition = window.scrollY || window.pageYOffset;
       const headerOffset = getHeaderOffset();
 
@@ -871,7 +928,8 @@
     const getScrollOffset = () => {
       const mobileHeader = document.querySelector('.coca-header-wrapper--mobile.is-sticky');
       const headerHeight = mobileHeader?.offsetHeight || 0;
-      const stickyHeight = document.querySelector('.coca-product__nav-container')?.offsetHeight || 0;
+      const stickyNav = document.querySelector('.coca-product__nav-container.sticky-nav');
+      const stickyHeight = stickyNav?.offsetHeight || 0;
 
       return headerHeight + stickyHeight + 20;
     };
