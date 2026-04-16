@@ -1307,6 +1307,67 @@
     return handles;
   }
 
+  function cocaResolveProductHandlesFromMetafield(metafield) {
+    if (!metafield) return [];
+
+    const handles = [];
+    const pushHandle = (value) => {
+      const normalized = cocaNormalizeHandle(value);
+      if (normalized) handles.push(normalized);
+    };
+
+    if (metafield.value) {
+      const rawValue = String(metafield.value).trim();
+      if (rawValue) {
+        rawValue.split(";").forEach((part) => {
+          const trimmed = String(part || '').trim();
+          if (!trimmed) return;
+          pushHandle(trimmed);
+        });
+      }
+    }
+
+    return cocaUniqueHandles(handles);
+  }
+
+  async function cocaFetchPinnedRelatedProductHandles(productHandle) {
+    const normalizedHandle = cocaNormalizeHandle(productHandle);
+    if (!normalizedHandle || !COCA_STOREFRONT_TOKEN) return [];
+
+    window.__cocaPinnedRelatedProductHandlesCache = window.__cocaPinnedRelatedProductHandlesCache || new Map();
+    if (window.__cocaPinnedRelatedProductHandlesCache.has(normalizedHandle)) {
+      return window.__cocaPinnedRelatedProductHandlesCache.get(normalizedHandle);
+    }
+
+    const query = `
+      query CocaPinnedRelatedProducts($handle: String!) {
+        product(handle: $handle) {
+          relatedProducts: metafield(namespace: "custom", key: "similar_products") {
+            type
+            value
+            reference {
+              ... on Product {
+                handle
+              }
+            }
+            references(first: 20) {
+              nodes {
+                ... on Product {
+                  handle
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+
+    const data = await cocaStorefrontRequest(query, { handle: normalizedHandle });
+    const handles = cocaResolveProductHandlesFromMetafield(((data || {}).product || {}).relatedProducts);
+    window.__cocaPinnedRelatedProductHandlesCache.set(normalizedHandle, handles);
+    return handles;
+  }
+
   function cocaPickRandomUnusedHandle(candidateHandles, usedHandles) {
     const candidates = cocaUniqueHandles(candidateHandles).filter((handle) => {
       return handle && !usedHandles.has(handle);
@@ -1317,9 +1378,15 @@
     return candidates[randomIndex] || '';
   }
 
-  async function cocaGetAdditionalHandle(usedHandles) {
+  async function cocaGetAdditionalHandle(usedHandles, lastPinnedHandle) {
+    const relatedHandles = await cocaFetchPinnedRelatedProductHandles(lastPinnedHandle);
+    const relatedCandidate = cocaUniqueHandles(relatedHandles).find((handle) => {
+      return handle && !usedHandles.has(handle);
+    });
+    if (relatedCandidate) return relatedCandidate;
+
     if (!COCA_STOREFRONT_TOKEN || !COCA_PIN_COLLECTION_HANDLE) return '';
-    const collectionHandle = COCA_PIN_COLLECTION_HANDLE;       
+    const collectionHandle = COCA_PIN_COLLECTION_HANDLE;
     const productHandles = await cocaFetchCollectionProductHandles(collectionHandle);
     const candidate = cocaPickRandomUnusedHandle(productHandles, usedHandles);
     if (candidate) return candidate;
@@ -1417,6 +1484,7 @@
 
       const pinnedInsertStart = performance.now();
       let pinnedInsertedCount = 0;
+      const insertedPinnedItems = [];
       try {
         for (const item of primaryItems) {
           const card = await cocaMaterializePinnedCard(grid, item);
@@ -1429,6 +1497,7 @@
             grid.appendChild(card);
           }
           pinnedInsertedCount += 1;
+          insertedPinnedItems.push(item);
         }
       } finally {
         cocaLogDuration('pinned insert', pinnedInsertStart, {
@@ -1441,7 +1510,8 @@
         const additionalInsertStart = performance.now();
         let additionalInsertedCount = 0;
         try {
-          const relatedHandle = await cocaGetAdditionalHandle(usedHandles);
+          const lastPinnedItem = insertedPinnedItems[insertedPinnedItems.length - 1] || primaryItems[primaryItems.length - 1] || null;
+          const relatedHandle = await cocaGetAdditionalHandle(usedHandles, lastPinnedItem && lastPinnedItem.handle);
           if (!relatedHandle) return;
 
           const card = await cocaMaterializePinnedCard(grid, {
